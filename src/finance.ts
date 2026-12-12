@@ -33,29 +33,46 @@ export function money(paise: number) {
 }
 
 export function localDate(now = new Date()) {
-  return [now.getFullYear(), String(now.getMonth() + 1).padStart(2, '0'), String(now.getDate()).padStart(2, '0')].join('-')
+  return [
+    now.getFullYear(),
+    String(now.getMonth() + 1).padStart(2, '0'),
+    String(now.getDate()).padStart(2, '0'),
+  ].join('-')
 }
 
 export function validDate(date: string) {
-  return /^[1-9]\d{3}-\d{2}-\d{2}$/.test(date) && Number.isFinite(Date.parse(date)) &&
+  return (
+    /^[1-9]\d{3}-\d{2}-\d{2}$/.test(date) &&
+    Number.isFinite(Date.parse(date)) &&
     new Date(date).toISOString().slice(0, 10) === date
+  )
 }
 
 // Convert date-only strings to UTC midnights for arithmetic, never the user's clock time.
 export const daysBetween = (start: string, end: string) => (Date.parse(end) - Date.parse(start)) / 86400000
-export const weekStart = (today: string) => new Date(Date.parse(today) - 6 * 86400000).toISOString().slice(0, 10)
+export const weekStart = (today: string) =>
+  new Date(Date.parse(today) - 6 * 86400000).toISOString().slice(0, 10)
 export const prettyDate = (date: string, weekday = false) =>
   new Date(date).toLocaleDateString('en-GB', {
-    day: 'numeric', month: 'short', year: 'numeric', weekday: weekday ? 'long' : undefined, timeZone: 'UTC',
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+    weekday: weekday ? 'long' : undefined,
+    timeZone: 'UTC',
   })
 
 export function history(entries: Entry[], filter = blankFilters) {
   const term = filter.search.trim().toLowerCase()
-  return entries.filter(e =>
-    (!filter.kind || e.kind === filter.kind) && (!filter.category || e.category === filter.category) &&
-    (!filter.from || e.date >= filter.from) && (!filter.to || e.date <= filter.to) &&
-    (e.category + ' ' + e.note).toLowerCase().includes(term)
-  ).sort((a, b) => b.date.localeCompare(a.date) || b.id - a.id)
+  return entries
+    .filter(
+      (e) =>
+        (!filter.kind || e.kind === filter.kind) &&
+        (!filter.category || e.category === filter.category) &&
+        (!filter.from || e.date >= filter.from) &&
+        (!filter.to || e.date <= filter.to) &&
+        (e.category + ' ' + e.note).toLowerCase().includes(term),
+    )
+    .sort((a, b) => b.date.localeCompare(a.date) || b.id - a.id)
 }
 
 export function totals(entries: Entry[]) {
@@ -70,7 +87,9 @@ export function totals(entries: Entry[]) {
     }
   }
   const spending = Array.from(groups, ([category, amount]) => ({
-    category, amount, share: amount / spent * 100,
+    category,
+    amount,
+    share: (amount / spent) * 100,
   })).sort((a, b) => b.amount - a.amount || a.category.localeCompare(b.category))
   return { received, spent, balance: received - spent, spending }
 }
@@ -79,7 +98,7 @@ export type Summary = ReturnType<typeof totals>
 export function progress(balance: number, goal: Goal, today: string) {
   const days = daysBetween(today, goal.date)
   const remaining = Math.max(0, goal.amount - balance)
-  const percent = Math.min(100, Math.max(0, balance / goal.amount * 100))
+  const percent = Math.min(100, Math.max(0, (balance / goal.amount) * 100))
   const daily = remaining === 0 ? 0 : days > 0 ? Math.ceil(remaining / days) : null
   return { days, remaining, percent, daily }
 }
@@ -101,6 +120,11 @@ export function percentage(value: number) {
 
 export function spendingInsight({ spending }: Summary) {
   const top = spending[0]
-  return top ? top.category + ' ' + (['Snacks', 'Books', 'Other expenses'].includes(top.category) ? 'are ' : 'is ') +
-    percentage(top.share) + ' of your spending.' : 'Log an expense to discover your biggest spending category.'
+  return top
+    ? top.category +
+        ' ' +
+        (['Snacks', 'Books', 'Other expenses'].includes(top.category) ? 'are ' : 'is ') +
+        percentage(top.share) +
+        ' of your spending.'
+    : 'Log an expense to discover your biggest spending category.'
 }

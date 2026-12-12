@@ -1,5 +1,18 @@
 import { describe, expect, it } from 'vitest'
-import { blankFilters, goalInsight, history, localDate, money, parseAmount, progress, spendingInsight, totals, validDate, weekStart, type Entry } from '../src/finance'
+import {
+  blankFilters,
+  goalInsight,
+  history,
+  localDate,
+  money,
+  parseAmount,
+  progress,
+  spendingInsight,
+  totals,
+  validDate,
+  weekStart,
+  type Entry,
+} from '../src/finance'
 import { emptyLedger, readLedger, storageKey, writeLedger } from '../src/storage'
 
 const today = '2026-12-12'
@@ -40,8 +53,17 @@ describe('Pocket money calculations', () => {
     expect(localDate(new Date(2026, 0, 1, 0, 1))).toBe('2026-01-01')
   })
   it('orders by date then creation, combining filters inclusively', () => {
-    expect(history(entries).map(e => e.id)).toEqual([2, 1, 3, 4])
-    expect(history(entries, { ...blankFilters, from: today, to: today, kind: 'out', category: 'Snacks', search: 'LUNCH' })).toEqual([entries[1]])
+    expect(history(entries).map((e) => e.id)).toEqual([2, 1, 3, 4])
+    expect(
+      history(entries, {
+        ...blankFilters,
+        from: today,
+        to: today,
+        kind: 'out',
+        category: 'Snacks',
+        search: 'LUNCH',
+      }),
+    ).toEqual([entries[1]])
     expect(history(entries, { ...blankFilters, search: 'boo' })).toEqual([entries[3]])
   })
   it('round trips a ledger and reports unreadable storage', () => {

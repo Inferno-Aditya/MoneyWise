@@ -7,5 +7,9 @@ import { App } from './App'
 import './style.css'
 
 createRoot(document.getElementById('root')!).render(
-  <StrictMode><MotionConfig reducedMotion="user"><App/></MotionConfig></StrictMode>
+  <StrictMode>
+    <MotionConfig reducedMotion="user">
+      <App />
+    </MotionConfig>
+  </StrictMode>,
 )

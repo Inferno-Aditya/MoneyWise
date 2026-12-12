@@ -1,25 +1,54 @@
 import { test, expect, type Page } from '@playwright/test'
+import { AxeBuilder } from '@axe-core/playwright'
 
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true })
 const click = (page: Page, name: string) => button(page, name).click()
 const dialog = (page: Page) => page.getByRole('dialog')
 const amount = (page: Page) => dialog(page).getByLabel('Amount', { exact: true })
 const noOverflow = async (page: Page) => {
-  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth &&
-    [...document.querySelectorAll('dialog[open]')].every(d => d.scrollWidth <= d.clientWidth))).toBe(true)
+  expect(
+    await page.evaluate(
+      () =>
+        document.documentElement.scrollWidth <= window.innerWidth &&
+        [...document.querySelectorAll('dialog[open]')].every((d) => d.scrollWidth <= d.clientWidth),
+    ),
+  ).toBe(true)
 }
 const failures = new WeakMap<Page, string[]>()
 test.beforeEach(async ({ page }) => {
   const errors: string[] = []
   failures.set(page, errors)
-  page.on('console', m => { if (m.type() === 'error') errors.push(m.text()) })
-  page.on('pageerror', e => errors.push(e.message))
+  page.on('console', (m) => {
+    if (m.type() === 'error') errors.push(m.text())
+  })
+  page.on('pageerror', (e) => errors.push(e.message))
   await page.clock.setFixedTime(new Date('2026-12-12T08:00:00Z'))
   await page.goto('/')
   await expect(page.locator('.balance')).toHaveText('₹0')
   await noOverflow(page)
 })
-test.afterEach(async ({ page }) => { expect(failures.get(page)).toEqual([]) })
+test.afterEach(async ({ page }) => {
+  expect(failures.get(page)).toEqual([])
+})
+
+test('accessible dashboard, form, history and simulator', async ({ page }) => {
+  async function scan() {
+    await page.evaluate(async () => {
+      await document.fonts.ready
+      await Promise.allSettled(document.getAnimations().map((animation) => animation.finished))
+    })
+    const { violations } = await new AxeBuilder({ page }).analyze()
+    expect(violations.map((v) => [v.id, v.nodes.map((n) => n.target)])).toEqual([])
+  }
+  await scan()
+  await click(page, 'Add entry')
+  await scan()
+  await click(page, 'Close')
+  await click(page, 'History')
+  await scan()
+  await click(page, 'What if')
+  await scan()
+})
 
 async function entry(page: Page, type: 'in' | 'out', category: string, value: string, note = '') {
   await click(page, 'Add entry')
@@ -45,7 +74,10 @@ test('walkthrough, skip, help and replay', async ({ page }) => {
   await expect(button(page, 'Skip tour')).toHaveCount(0)
   await click(page, 'Help')
   await click(page, 'Replay tour')
-  for (let i = 0; i < 3; i++) { await click(page, 'Next'); await noOverflow(page) }
+  for (let i = 0; i < 3; i++) {
+    await click(page, 'Next')
+    await noOverflow(page)
+  }
   await click(page, 'Previous step')
   await click(page, 'Next')
   await click(page, 'Finish')

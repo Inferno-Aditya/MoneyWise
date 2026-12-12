@@ -1,5 +1,15 @@
 import { useEffect, useState } from 'react'
-import { CalendarBlank, ClockCounterClockwise, House, Plus, Question, ShieldCheck, Play, CheckCircle, MagicWand } from '@phosphor-icons/react'
+import {
+  CalendarBlank,
+  ClockCounterClockwise,
+  House,
+  Plus,
+  Question,
+  ShieldCheck,
+  Play,
+  CheckCircle,
+  MagicWand,
+} from '@phosphor-icons/react'
 import { Simulator } from './Simulator'
 import './simulator.css'
 import { localDate, prettyDate, progress, totals, type Entry, type Ledger } from './finance'
@@ -8,7 +18,10 @@ import { Balance, Insights, Savings, Spending, Tour } from './Dashboard'
 import { DeleteDialog, Dialog, EntryForm, GoalForm } from './Forms'
 import { History } from './History'
 
-type Modal = { type: 'entry'; entry?: Entry; purchase?: string } | { type: 'delete'; entry: Entry } | { type: 'goal' | 'help' }
+type Modal =
+  | { type: 'entry'; entry?: Entry; purchase?: string }
+  | { type: 'delete'; entry: Entry }
+  | { type: 'goal' | 'help' }
 const pages = { Overview: House, History: ClockCounterClockwise, 'What if': MagicWand }
 type Page = keyof typeof pages
 
@@ -31,7 +44,10 @@ export function App() {
     const refresh = () => setToday(localDate())
     const timer = window.setInterval(refresh, 15000)
     window.addEventListener('focus', refresh)
-    return () => { clearInterval(timer); window.removeEventListener('focus', refresh) }
+    return () => {
+      clearInterval(timer)
+      window.removeEventListener('focus', refresh)
+    }
   }, [])
   useEffect(() => {
     if (notice) {
@@ -46,10 +62,11 @@ export function App() {
   }
 
   function commit(next: Ledger, message?: string, added?: number) {
-    if (!initial.error) setWarning(writeLedger(next) ? '' : 'Storage is full or blocked. Changes may be lost on reload.')
+    if (!initial.error)
+      setWarning(writeLedger(next) ? '' : 'Storage is full or blocked. Changes may be lost on reload.')
     const nextBalance = totals(next.entries).balance
     const celebrate = !!next.goal && nextBalance >= next.goal.amount && percent < 100
-    if (nextBalance > summary.balance) setCoin(n => n + 1)
+    if (nextBalance > summary.balance) setCoin((n) => n + 1)
     setLedger(next)
     setNotice(message ? { message: celebrate ? 'Goal reached!' : message, celebrate, added } : undefined)
     close()
@@ -61,58 +78,166 @@ export function App() {
   }
 
   const actions = {
-    entries, today,
+    entries,
+    today,
     add: () => setModal({ type: 'entry' }),
     edit: (entry: Entry) => setModal({ type: 'entry', entry }),
     remove: (entry: Entry) => setModal({ type: 'delete', entry }),
     added: notice?.added,
   }
 
-  return <>
-    <header><div className="wrap top">
-      <button className="brand" onClick={() => navigate('Overview')}><img src="./sprout.svg" alt=""/>MoneyWise</button>
-      <nav aria-label="Main">
-        {(Object.keys(pages) as Page[]).map(name => {
-          const Icon = pages[name]
-          return <button key={name} aria-current={page === name ? 'page' : undefined} onClick={() => navigate(name)}>
-            <Icon weight={page === name ? 'fill' : 'regular'}/>{name}</button>
-        })}
-      </nav>
-      <div className="actions"><button className="icon" aria-label="Help" title="Help" onClick={() => setModal({ type: 'help' })}><Question size={26}/></button>
-        <button className="primary" onClick={actions.add}><Plus weight="bold"/>Add entry</button></div>
-    </div></header>
-    <main className="wrap">
-      {warning && <p className="warning" role="alert">{warning}</p>}
-      <div className="row heading"><h1>{page}</h1><span><CalendarBlank/>{prettyDate(today, true)}</span></div>
-      {page === 'Overview' ? <>
-        <Balance summary={summary} percent={percent} event={coin} celebrate={!!notice?.celebrate}/>
-        {step >= 0 && <Tour step={step} go={setStep} finish={finishTour}/>}
-        <div className="grid">
-          <Savings balance={summary.balance} today={today} goal={goal} edit={() => setModal({ type: 'goal' })}/>
-          <Spending summary={summary}/>
-          <Insights summary={summary} goal={goal} today={today}/>
-          <History {...actions} viewAll={() => navigate('History')}/>
+  return (
+    <div data-tour={page === 'Overview' ? step : -1}>
+      <header>
+        <div className="wrap top">
+          <button className="brand" onClick={() => navigate('Overview')}>
+            <img src="./sprout.svg" alt="" />
+            MoneyWise
+          </button>
+          <nav aria-label="Main">
+            {(Object.keys(pages) as Page[]).map((name) => {
+              const Icon = pages[name]
+              return (
+                <button
+                  key={name}
+                  aria-current={page === name ? 'page' : undefined}
+                  onClick={() => navigate(name)}
+                >
+                  <Icon weight={page === name ? 'fill' : 'regular'} />
+                  {name}
+                </button>
+              )
+            })}
+          </nav>
+          <div className="actions">
+            <button
+              className="icon"
+              aria-label="Help"
+              title="Help"
+              onClick={() => setModal({ type: 'help' })}
+            >
+              <Question size={26} />
+            </button>
+            <button className="primary" onClick={actions.add}>
+              <Plus weight="bold" />
+              Add entry
+            </button>
+          </div>
         </div>
-      </> : page === 'History' ? <History {...actions}/> :
-        <Simulator balance={summary.balance} goal={goal} today={today} setGoal={() => setModal({ type: 'goal' })}
-          record={purchase => setModal({ type: 'entry', purchase })}/>}
-    </main>
-    <footer className="wrap"><ShieldCheck/>Stored in this browser only. Educational demo with fictional data.</footer>
-    {notice && <div role="status" className="notice"><CheckCircle weight="fill"/>{notice.message}</div>}
-    {modal?.type === 'entry' && <EntryForm close={close} today={today} entry={modal.entry} purchase={modal.purchase} save={data => {
-      const id = modal.entry?.id ?? entries.reduce((n, e) => Math.max(n, e.id), 0) + 1
-      const next = [...entries.filter(e => e.id !== id), { ...data, id }]
-      commit({ ...ledger, entries: next }, modal.entry ? 'Entry updated' : 'Entry added', modal.entry ? undefined : id)
-      if (page === 'What if') navigate('Overview')
-    }}/>}
-    {modal?.type === 'goal' && <GoalForm today={today} goal={goal} close={close} save={next => commit({ ...ledger, goal: next }, 'Goal saved')}/>}
-    {modal?.type === 'delete' && <DeleteDialog entry={modal.entry} close={close}
-      remove={() => commit({ ...ledger, entries: entries.filter(e => e.id !== modal.entry.id) }, 'Entry deleted')}/>}
-    {modal?.type === 'help' && <Dialog title="Help" close={close}>
-      <p>Log pocket money and expenses with Add entry. Edit or delete a transaction in History. This week includes today and the previous six days.</p>
-      <p>Your full balance counts towards your savings goal. The daily amount divides the remaining gap by the number of days until the target date.</p>
-      <p>Use fictional data only. Entries live in this browser and disappear if you clear site data. This demo provides no financial advice.</p>
-      <button className="primary" onClick={() => { close(); navigate('Overview'); setStep(0) }}><Play/>Replay tour</button>
-    </Dialog>}
-  </>
+      </header>
+      <main className="wrap">
+        {warning && (
+          <p className="warning" role="alert">
+            {warning}
+          </p>
+        )}
+        <div className="row heading">
+          <h1>{page}</h1>
+          <span>
+            <CalendarBlank />
+            {prettyDate(today, true)}
+          </span>
+        </div>
+        {page === 'Overview' ? (
+          <>
+            <Balance summary={summary} percent={percent} event={coin} celebrate={!!notice?.celebrate} />
+            {step >= 0 && <Tour step={step} go={setStep} finish={finishTour} />}
+            <div className="grid">
+              <Savings
+                balance={summary.balance}
+                today={today}
+                goal={goal}
+                edit={() => setModal({ type: 'goal' })}
+              />
+              <Spending summary={summary} />
+              <Insights summary={summary} goal={goal} today={today} />
+              <History {...actions} viewAll={() => navigate('History')} />
+            </div>
+          </>
+        ) : page === 'History' ? (
+          <History {...actions} />
+        ) : (
+          <Simulator
+            balance={summary.balance}
+            goal={goal}
+            today={today}
+            setGoal={() => setModal({ type: 'goal' })}
+            record={(purchase) => setModal({ type: 'entry', purchase })}
+          />
+        )}
+      </main>
+      <footer className="wrap">
+        <ShieldCheck />
+        Stored in this browser only. Educational demo with fictional data.
+      </footer>
+      {notice && (
+        <div role="status" className="notice">
+          <CheckCircle weight="fill" />
+          {notice.message}
+        </div>
+      )}
+      {modal?.type === 'entry' && (
+        <EntryForm
+          close={close}
+          today={today}
+          entry={modal.entry}
+          purchase={modal.purchase}
+          save={(data) => {
+            const id = modal.entry?.id ?? entries.reduce((n, e) => Math.max(n, e.id), 0) + 1
+            const next = [...entries.filter((e) => e.id !== id), { ...data, id }]
+            commit(
+              { ...ledger, entries: next },
+              modal.entry ? 'Entry updated' : 'Entry added',
+              modal.entry ? undefined : id,
+            )
+            if (page === 'What if') navigate('Overview')
+          }}
+        />
+      )}
+      {modal?.type === 'goal' && (
+        <GoalForm
+          today={today}
+          goal={goal}
+          close={close}
+          save={(next) => commit({ ...ledger, goal: next }, 'Goal saved')}
+        />
+      )}
+      {modal?.type === 'delete' && (
+        <DeleteDialog
+          entry={modal.entry}
+          close={close}
+          remove={() =>
+            commit({ ...ledger, entries: entries.filter((e) => e.id !== modal.entry.id) }, 'Entry deleted')
+          }
+        />
+      )}
+      {modal?.type === 'help' && (
+        <Dialog title="Help" close={close}>
+          <p>
+            Log pocket money and expenses with Add entry. Edit or delete a transaction in History. This week
+            includes today and the previous six days.
+          </p>
+          <p>
+            Your full balance counts towards your savings goal. The daily amount divides the remaining gap by
+            the number of days until the target date.
+          </p>
+          <p>
+            Use fictional data only. Entries live in this browser and disappear if you clear site data. This
+            demo provides no financial advice.
+          </p>
+          <button
+            className="primary"
+            onClick={() => {
+              close()
+              navigate('Overview')
+              setStep(0)
+            }}
+          >
+            <Play />
+            Replay tour
+          </button>
+        </Dialog>
+      )}
+    </div>
+  )
 }
