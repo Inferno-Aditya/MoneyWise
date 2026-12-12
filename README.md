@@ -1,0 +1,93 @@
+# MoneyWise
+
+**IAIB 2026 · BUILD — Financial Literacy**
+
+If a student spends ₹300 today, how much extra would they need to save each day for headphones? MoneyWise lets them try that purchase, compare the results and decide whether to record it.
+
+This educational demo uses fictional data. It offers arithmetic examples only. It provides no financial advice. No login, backend, API key or analytics service is needed.
+
+![Dashboard showing ₹1,500 available and 75% of a ₹2,000 headphones goal saved](docs/dashboard.png)
+
+## Run locally
+
+Use Node.js 22.23.2 and npm 10.9.8, the versions used for testing. In the project folder run
+
+```sh
+npm ci
+npm run build
+npm run preview
+```
+
+Open the local URL Vite prints, normally [http://localhost:4173](http://localhost:4173). Keep the terminal open while using the app. For live editing, run `npm run dev` instead. Development and preview use different ports, so each has separate saved data.
+
+The tracker starts empty. Follow the four-step guide or choose **Skip tour**. Use **Help → Replay tour** to see it again. Keep real names, personal details and actual financial records out of the app.
+
+## Try the example
+
+1. Use **Add entry** to record ₹2,500 of pocket money. Add three money out entries of ₹450 for snacks, ₹300 for books and ₹250 for travel.
+2. The overview should show ₹1,000 spent and a ₹1,500 balance. Snacks account for 45% of all spending. Choose a chart label to see the category amount.
+3. Set a ₹2,000 headphones goal for ten days from today. The jar fills to 75%. The remaining ₹500 divided by ten days gives ₹50 per day.
+4. In **What if**, try a ₹300 purchase. The projected ₹1,200 balance covers 60% of the target. That leaves ₹800, or ₹80 per day. Reset or leave the page to discard the preview.
+5. **Record purchase** opens a prefilled expense form. Choose a category and press **Save entry** to change the ledger. Closing the form leaves the ledger untouched.
+6. Open **History**, find an entry by category or note and change its amount. Return to Overview to check the new totals. Delete the entry, confirm, and refresh to verify persistence.
+
+![A ₹300 purchase changes daily savings from ₹50 to ₹80](docs/what-if.png)
+
+### Phone layouts
+
+<img src="docs/mobile.png" width="312" alt="Overview on a 390 pixel phone with the goal above the category chart">
+<img src="docs/history.png" width="256" alt="History on a 320 pixel phone with the last seven dates selected">
+
+## How the project works
+
+- **State and storage.** `src/App.tsx` owns the current entries, one editable goal and the tour setting. `src/storage.ts` validates and saves them under `moneywise.v1` in localStorage. Browser profiles, ports and devices have separate data. Use one editing tab at a time. Clearing site data or ending a private session can erase entries. A visible warning reports storage failures.
+- **Money.** `src/finance.ts` converts a rupee string into integer paise before arithmetic. For example, ₹1.15 becomes 115. Each amount needs one to nine whole digits and optionally one or two decimal places. A signed balance can go below zero. Chart shares use expenses alone. If two categories tie, the alphabetical first appears in the insight.
+- **Dates.** Entries use real calendar dates through today. New goal deadlines are today or later. A rolling week includes today and six preceding dates. The app takes the local calendar date and calculates differences between date-only values to avoid clock changes.
+- **Savings.** The full balance counts towards the target. Only the visual progress is limited to 0–100%. The gap equals the target less the balance, with a minimum of zero. Divide the gap by days remaining and round up to the next paise. Completed goals, due dates today and expired dates have separate messages.
+- **Experience.** `Forms.tsx` validates edits. `History.tsx` sorts entries by transaction date and then creation order. Its filters leave dashboard totals unchanged. `Dashboard.tsx` displays the summaries and tour. `Donut.tsx` loads the chart when spending exists. `Illustrations.tsx` draws the jar, coins, landscape and target flag. Motion respects reduced-motion preferences.
+- **Purchase preview.** `Simulator.tsx` holds a temporary price and runs the same goal calculation for the current and projected balances. It never writes to storage. The normal entry form handles the final transaction.
+
+## Verification
+
+```sh
+npm run check
+```
+
+The command runs strict TypeScript checks, builds the static site in `dist/`, runs Vitest and exercises the production preview in Playwright. Google Chrome must be installed. Alternatively install Chromium with `npx playwright install chromium` and set the environment variable `PW_CHROMIUM=1` before testing. Keep port 4173 available or use an existing preview of this build.
+
+- `npm test` runs eight unit and component tests for input parsing, dates, sorting, alert arithmetic, storage, keyboard controls and the simulator.
+- `npm run test:e2e` runs five scenarios at each of 1366×850, 820×1080 and 320×640 in Chrome. The suite uses a fixed date and isolated fictional ledgers. It checks workflow results, console errors, horizontal overflow and automated accessibility rules. Browser emulation does not cover every physical device or assistive technology.
+- `npm run format` applies Prettier to the source, tests and configuration.
+
+## Requirements checklist
+
+| Requirement | Local implementation |
+| --- | --- |
+| F1 Add an entry | Date, direction, category, positive rupee amount and optional note. Invalid submissions show field errors. |
+| F2 Saved history | Newest first, persisted across refresh and reopening in the same browser. |
+| F3 Edit and delete | Editable entries, confirmation before deletion and immediate recalculation. |
+| F4 Filter or search | Note and category search, type, category, inclusive dates, rolling week and reset. |
+| F5 Goal and dashboard | Income, expenses, balance, interactive category chart, dated goal, progress bar and jar. |
+| F6 Smart alerts | Daily savings needed and leading expense share, including empty and overdue states. |
+| Optional feature | A reversible what-if purchase preview with explicit save through the entry form. |
+
+## AI, tools and third-party resources
+
+OpenAI Codex provided substantial AI assistance with interpreting the brief, planning, UI design, generating the application and SVG illustrations, writing and running tests, debugging and preparing this README. The selected direction included React and TypeScript, a skippable first-use guide and a purchase preview. No AI service runs in the app. The participant must review and understand the implementation, make their own contributions, and accurately disclose the assistance in the submission form.
+
+- **Brief and rules** came from the provided IAIB 2026 MoneyWise problem statement and participation terms. The example transactions are fictional.
+- **Runtime** uses React, React DOM, React Is, Motion for React, Recharts, Phosphor Icons for React, CSS, inline SVG and browser APIs including localStorage and Intl.
+- **Fonts** are Nunito and DM Sans, served locally through Fontsource Variable under the SIL Open Font License. The original sprout logo, jar and landscape use SVG. Screenshots were captured directly from the app in Chrome.
+- **Development** used Node.js, npm, Vite, the React plugin for Vite, TypeScript and type definitions for React, React DOM and Node, Prettier, Git and PowerShell. Python with python-docx and the Codex document and design guidance helped inspect the brief and plan the interface.
+- **Testing** uses Vitest, jsdom, React Testing Library, user-event, jest-dom, Playwright Test, Google Chrome and axe-core for Playwright. The dependency versions are recorded in `package-lock.json`. Vite generates `dist/third-party-licenses.md` with bundled dependency notices.
+
+## Competition handoff
+
+The local build and automated tests cover the app. The following submission steps remain outside this local project.
+
+- [ ] Confirm the Financial Literacy track on the IAIB platform by **13 December 2026, 11:59 PM IST** according to the supplied participation rules.
+- [ ] Review, personalise and be able to demonstrate the work independently. Include complete tool and AI disclosures in the form.
+- [ ] Publish the complete repository with its real development history, README and screenshots. Check that it contains no secrets or personal details.
+- [ ] Host the production build without login. Check the public link in a private window and on a phone.
+- [ ] Record a 2–3 minute English or Hindi explanation covering the problem, users, six features, implementation and one challenge. Use an unlisted YouTube video or a Google Drive link visible to anyone with the link.
+- [ ] Submit all three accessible links through IAIB by **19 December 2026, 11:59 PM IST**. Respect the submission lock and keep the links accessible through the shortlist announcement, expected 27 December 2026, or longer if directed.
