@@ -1,0 +1,122 @@
+.jar {
+  position: relative;
+  pointer-events: none;
+  aspect-ratio: 1.35;
+  isolation: isolate;
+}
+.jar::before {
+  content: '';
+  position: absolute;
+  inset: 81% 11% 0;
+  background: radial-gradient(ellipse, #19443566 5%, #1e604540 35%, transparent 70%);
+}
+.jar canvas,
+.jar-flat,
+.jar-effects {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.jar canvas {
+  visibility: hidden;
+}
+.jar[data-renderer='webgl'] canvas {
+  visibility: visible;
+}
+.jar[data-renderer='webgl'] .jar-flat {
+  display: none;
+}
+.jar-fill {
+  transform: translateY(var(--empty, 168px));
+}
+.jar-drop {
+  opacity: var(--drop-opacity, 0);
+  transform: translateY(calc(var(--drop, 0) * 162px));
+}
+.jar-effects b {
+  font-size: clamp(13px, 1.45vw, 20px);
+  position: absolute;
+  top: 25%;
+  right: 3%;
+  border-radius: 14px;
+  padding: 5px 11px;
+  background: #fffffff0;
+  box-shadow: 0 4px 15px #0a483d21;
+  animation: float-amount 1.55s ease-out both;
+}
+.jar-effects b.out {
+  color: #b84331;
+}
+.jar-effects i {
+  position: absolute;
+  left: 50%;
+  top: 46%;
+  height: 6%;
+  aspect-ratio: 1;
+  background: #fff387;
+  box-shadow: 0 0 6px gold;
+  clip-path: polygon(50% 0, 62% 37%, 100% 50%, 62% 63%, 50% 100%, 38% 63%, 0 50%, 38% 37%);
+  opacity: 0;
+  animation: jar-spark 0.68s ease-out;
+}
+.jar-effects i:nth-child(odd) {
+  background: #fff;
+}
+@keyframes jar-spark {
+  0% {
+    transform: translateY(-270%) scale(0.1);
+    opacity: 0;
+  }
+  35% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(-810%) scale(1.2);
+    opacity: 0;
+  }
+}
+@keyframes float-amount {
+  0% {
+    transform: translateY(27px) scale(0.75);
+    opacity: 0;
+  }
+  15%,
+  73% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(-24px);
+    opacity: 0;
+  }
+}
+.notice .jar {
+  width: 120px;
+  position: absolute;
+  bottom: 108%;
+  left: 50%;
+  transform: translateX(-50%);
+  background: #ddf7e6;
+  border-radius: 18px;
+  box-shadow: 0 4px 24px #17473625;
+}
+.notice .jar-effects b,
+.jar-preview .jar-effects b {
+  font-size: 13px;
+  padding: 3px 6px;
+  right: -8px;
+}
+.jar-preview > .jar {
+  aspect-ratio: 1.12;
+}
+@media (max-width: 760px) {
+  .hero > .jar {
+    aspect-ratio: auto;
+  }
+  .jar-effects b {
+    top: 22%;
+    right: 1%;
+    padding: 3px 6px;
+    font-size: 13px;
+  }
+}

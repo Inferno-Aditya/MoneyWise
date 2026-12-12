@@ -17,6 +17,8 @@ import { readLedger, writeLedger } from './storage'
 import { Balance, Insights, Savings, Spending, Tour } from './Dashboard'
 import { DeleteDialog, Dialog, EntryForm, GoalForm } from './Forms'
 import { History } from './History'
+import type { Change } from './jar/motion'
+import { SavingsJar3D } from './jar/SavingsJar3D'
 
 type Modal =
   | { type: 'entry'; entry?: Entry; purchase?: string }
@@ -33,11 +35,12 @@ export function App() {
   const [today, setToday] = useState(() => localDate())
   const [page, setPage] = useState<Page>('Overview')
   const [modal, setModal] = useState<Modal | null>(null)
-  const [notice, setNotice] = useState<{ message: string; added?: number; celebrate: boolean }>()
-  const [coin, setCoin] = useState(0)
+  const [notice, setNotice] = useState<{ message: string; added?: number; miniJar: boolean }>()
+  const [change, setChange] = useState<Change>()
   const { entries, goal } = ledger
   const summary = totals(entries)
   const percent = goal ? progress(summary.balance, goal, today).percent : 0
+  const level = { balance: summary.balance, percent, target: goal?.amount ?? 0 }
   const close = () => setModal(null)
 
   useEffect(() => {
@@ -57,6 +60,10 @@ export function App() {
   }, [notice])
 
   function navigate(next: Page) {
+    if (next !== page) {
+      setChange(undefined)
+      setNotice(undefined)
+    }
     setPage(next)
     window.scrollTo(0, 0)
   }
@@ -66,9 +73,18 @@ export function App() {
       setWarning(writeLedger(next) ? '' : 'Storage is full or blocked. Changes may be lost on reload.')
     const nextBalance = totals(next.entries).balance
     const celebrate = !!next.goal && nextBalance >= next.goal.amount && percent < 100
-    if (nextBalance > summary.balance) setCoin((n) => n + 1)
+    const nextPercent = next.goal ? progress(nextBalance, next.goal, today).percent : 0
+    const heroBottom = document.querySelector('.hero')?.getBoundingClientRect().bottom
+    const miniJar = page === 'History' || (heroBottom !== undefined && heroBottom < 150)
+    if (nextBalance !== summary.balance || nextPercent !== percent) {
+      setChange({
+        from: level,
+        to: { balance: nextBalance, percent: nextPercent, target: next.goal?.amount ?? 0 },
+        celebrate,
+      })
+    } else setChange(undefined)
     setLedger(next)
-    setNotice(message ? { message: celebrate ? 'Goal reached!' : message, celebrate, added } : undefined)
+    setNotice(message ? { message: celebrate ? 'Goal reached!' : message, miniJar, added } : undefined)
     close()
   }
 
@@ -140,7 +156,7 @@ export function App() {
         </div>
         {page === 'Overview' ? (
           <>
-            <Balance summary={summary} percent={percent} event={coin} celebrate={!!notice?.celebrate} />
+            <Balance summary={summary} level={level} change={change} />
             {step >= 0 && <Tour step={step} go={setStep} finish={finishTour} />}
             <div className="grid">
               <Savings
@@ -172,6 +188,7 @@ export function App() {
       </footer>
       {notice && (
         <div role="status" className="notice">
+          {notice.miniJar && change && <SavingsJar3D level={level} change={change} />}
           <CheckCircle weight="fill" />
           {notice.message}
         </div>
@@ -190,7 +207,10 @@ export function App() {
               modal.entry ? 'Entry updated' : 'Entry added',
               modal.entry ? undefined : id,
             )
-            if (page === 'What if') navigate('Overview')
+            if (page === 'What if') {
+              setPage('Overview')
+              window.scrollTo(0, 0)
+            }
           }}
         />
       )}

@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { ArrowRight, ShoppingBag, Target } from '@phosphor-icons/react'
 import { amountError, AmountField } from './Forms'
 import { money, parseAmount, percentage, progress, type Goal } from './finance'
-import { Jar } from './Illustrations'
+import { AnimatedMoney, SavingsJar3D } from './jar/SavingsJar3D'
 
 type Props = {
   balance: number
@@ -52,10 +52,13 @@ export function Simulator({ balance, goal, today, setGoal, record }: Props) {
           ))}
         </div>
         <div className="jar-preview">
-          <Jar percent={afterGoal?.percent ?? 0} />
+          <SavingsJar3D
+            preview
+            level={{ balance: after, percent: afterGoal?.percent ?? 0, target: goal?.amount ?? 0 }}
+          />
           <div>
             <span>Projected balance</span>
-            <strong className={short ? 'out' : ''}>{money(after)}</strong>
+            <AnimatedMoney className={short ? 'out' : ''} value={after} />
           </div>
         </div>
       </section>

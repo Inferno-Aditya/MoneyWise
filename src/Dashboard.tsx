@@ -28,30 +28,26 @@ import {
   type Goal,
   type Summary,
 } from './finance'
-import { GoalArt, Jar, Landscape } from './Illustrations'
+import { GoalArt, Landscape } from './Illustrations'
+import { AnimatedMoney, SavingsJar3D } from './jar/SavingsJar3D'
+import type { Change, Level } from './jar/motion'
 import { colors } from './History'
 
 const Donut = lazy(() => import('./Donut'))
 
-export function Balance({
-  summary,
-  percent,
-  event,
-  celebrate,
-}: {
-  summary: Summary
-  percent: number
-  event: number
-  celebrate: boolean
-}) {
+export function Balance({ summary, level, change }: { summary: Summary; level: Level; change?: Change }) {
   const balance = money(summary.balance)
   return (
     <section className="hero" aria-label="Balance summary">
       <Landscape />
-      <Jar percent={percent} event={event} celebrate={celebrate} />
+      <SavingsJar3D level={level} change={change} />
       <div className="hero-text">
         <h2>Total balance</h2>
-        <strong className={'balance' + (balance.length > 9 ? ' long' : '')}>{balance}</strong>
+        <AnimatedMoney
+          value={summary.balance}
+          change={change}
+          className={'balance' + (balance.length > 9 ? ' long' : '')}
+        />
         <div className="flow">
           <div>
             <span className="flow-icon in">

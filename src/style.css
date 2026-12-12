@@ -948,7 +948,7 @@ select[aria-invalid='true'] {
   }
   .hero > .jar {
     top: 0;
-    height: 68%;
+    height: 60%;
     width: 45%;
     right: 0;
   }
@@ -960,7 +960,7 @@ select[aria-invalid='true'] {
   .balance {
     font-size: clamp(36px, 11vw, 50px);
     max-width: 56%;
-    margin: 4px 0 27px;
+    margin: 4px 0 36px;
   }
   .balance.long {
     font-size: 26px;

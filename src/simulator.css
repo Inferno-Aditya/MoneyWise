@@ -27,7 +27,7 @@
   border-radius: 18px;
   padding: 12px 10px 12px 0;
 }
-.jar-preview svg {
+.jar-preview > .jar {
   width: 48%;
   flex: none;
 }
@@ -88,7 +88,7 @@
     grid-template-columns: minmax(0, 1fr);
     gap: 15px;
   }
-  .jar-preview svg {
+  .jar-preview > .jar {
     max-width: 180px;
   }
 }
