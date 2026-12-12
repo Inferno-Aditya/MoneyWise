@@ -43,16 +43,16 @@ const icons: Record<Category, Icon> = {
   'Other expenses': DotsThree,
 }
 export const colors: Record<Category, string> = {
-  'Pocket money': '#35af80',
-  Gift: '#36af84',
-  Earnings: '#62c39f',
-  'Other income': '#54b381',
-  Snacks: '#ff926c',
-  Travel: '#56b99d',
-  Books: '#ffca4f',
-  Shopping: '#79b6f2',
-  Entertainment: '#ac98ec',
-  'Other expenses': '#d999ac',
+  'Pocket money': '#115e46',
+  Gift: '#2b8064',
+  Earnings: '#489378',
+  'Other income': '#6aa38d',
+  Snacks: '#c26243',
+  Travel: '#2b8064',
+  Books: '#b57a14',
+  Shopping: '#115e46',
+  Entertainment: '#4d6b5e',
+  'Other expenses': '#8e8a7e',
 }
 
 type Props = {
@@ -66,6 +66,7 @@ type Props = {
 }
 
 export function History({ entries, today, add, edit, remove, viewAll, added }: Props) {
+  const [expanded, toggle] = useState(false)
   const [filter, setFilter] = useState(blankFilters)
   const filtered = history(entries, filter)
   const invalid = filter.from && filter.to && filter.from > filter.to
@@ -84,19 +85,22 @@ export function History({ entries, today, add, edit, remove, viewAll, added }: P
         </div>
       ) : (
         <>
-          <div className="filters">
+          <div className={expanded ? 'filters open' : 'filters'}>
             <label className="search">
               Search
               <span>
                 <MagnifyingGlass />
                 <input
                   type="search"
-                  placeholder="e.g. Snacks"
+                  placeholder="Search category or note"
                   value={filter.search}
                   onChange={(e) => setFilter({ ...filter, search: e.target.value })}
                 />
               </span>
             </label>
+            <button className="secondary reveal" aria-expanded={expanded} onClick={() => toggle(!expanded)}>
+              Filters {Object.values({ ...filter, search: '' }).filter(Boolean).length || ''}
+            </button>
             <label>
               Type
               <select
@@ -163,14 +167,14 @@ export function History({ entries, today, add, edit, remove, viewAll, added }: P
         <p role="alert">The end date must be on or after the start date.</p>
       ) : !current.length ? (
         <div className="empty">
-          <Receipt size={44} weight="duotone" />
+          <Receipt size={36} />
           <EmptyHeading>{entries.length ? 'No matching entries' : 'No entries yet'}</EmptyHeading>
           {entries.length ? (
             <button className="link" onClick={() => setFilter(blankFilters)}>
               Reset filters
             </button>
           ) : (
-            <button className="link" onClick={add}>
+            <button className="link" onClick={() => add()}>
               <Plus />
               Add your first entry
             </button>
@@ -186,8 +190,8 @@ export function History({ entries, today, add, edit, remove, viewAll, added }: P
                 initial={added === e.id ? { y: -7, opacity: 0.2 } : false}
                 animate={{ y: 0, opacity: 1 }}
               >
-                <span className="entry-symbol" style={{ backgroundColor: colors[e.category] + '38' }}>
-                  <Symbol weight="duotone" />
+                <span className="entry-symbol" style={{ color: colors[e.category] }}>
+                  <Symbol />
                 </span>
                 <div className="entry-description">
                   <b>{e.category}</b>

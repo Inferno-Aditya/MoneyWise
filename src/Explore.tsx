@@ -14,7 +14,7 @@ import {
   Target,
   Trophy,
 } from '@phosphor-icons/react'
-import { LineChart, Line, ResponsiveContainer } from 'recharts'
+import { CartesianGrid, LineChart, Line, ResponsiveContainer } from 'recharts'
 import { money, prettyDate, progress, percentage, type Ledger } from './finance'
 import { AnimatedMoney, SavingsJar3D } from './jar/SavingsJar3D'
 import { timeline, detective, questions, monthData, missions, type Profile } from './discover'
@@ -22,9 +22,9 @@ import { timeline, detective, questions, monthData, missions, type Profile } fro
 type Props = { ledger: Ledger; today: string; profile: Profile; mark: (s: string) => void; demo?: () => void }
 const tools = [
   ['Financial Time Machine', 'Replay every change in your balance.'],
-  ['Spending Detective', 'Follow clues hidden in your expenses.'],
-  ['MoneyWise Missions', 'Earn badges and test your money maths.'],
-  ['MoneyWise Rewind', 'Turn a month of entries into a story.'],
+  ['Spending Detective', 'Inspect patterns and totals in your expenses.'],
+  ['Missions', 'Track milestones and practise money maths.'],
+  ['Monthly Rewind', 'Review a month of activity and export a summary.'],
 ]
 const icons = [ClockCounterClockwise, MagnifyingGlass, Medal, FilmSlate]
 export default function Explore(props: Props) {
@@ -41,7 +41,7 @@ export default function Explore(props: Props) {
         </button>
       ) : (
         <div className="row">
-          <h2>Your money story</h2>
+          <h2>Tools and recaps</h2>
           {props.demo && (
             <button className="secondary" onClick={props.demo}>
               Try demo
@@ -51,7 +51,7 @@ export default function Explore(props: Props) {
       )}
       <motion.div
         key={index}
-        initial={{ opacity: 0.4, y: 7 }}
+        initial={{ opacity: 0.4, y: 6 }}
         animate={{ opacity: 1, y: 0 }}
         className={View ? 'panel experience tone' + index : 'tiles'}
       >
@@ -66,9 +66,7 @@ export default function Explore(props: Props) {
             return (
               <button key={name} className={'tile tone' + i} onClick={() => open(i)}>
                 <div className="art" aria-hidden="true">
-                  <Star weight="fill" />
-                  <Icon weight="duotone" />
-                  <Star weight="fill" />
+                  <Icon />
                 </div>
                 <div>
                   <h3>{name}</h3>
@@ -154,11 +152,11 @@ function Machine({ ledger, today, mark, demo }: Props) {
         <SavingsJar3D preview level={{ balance, percent: pct, target: ledger.goal?.amount ?? 0 }} />
       </div>
       <div className="plot" aria-label="Balance by transaction">
-        <ResponsiveContainer width="100%" height={120}>
+        <ResponsiveContainer width="100%" height={132}>
           <LineChart data={chart} margin={{ top: 12, right: 12, bottom: 12, left: 12 }}>
-            <Line dataKey="balance" stroke="#a8d4bb" dot={{ r: 1.75 }} isAnimationActive={false} />
-
-            <Line dataKey="shown" stroke="#096849" strokeWidth={3} dot={{ r: 3 }} isAnimationActive={false} />
+            <CartesianGrid stroke="rgba(20, 41, 33, 0.08)" vertical={false} />
+            <Line dataKey="balance" stroke="#c8d3cb" dot={{ r: 1.5 }} isAnimationActive={false} />
+            <Line dataKey="shown" stroke="#115e46" strokeWidth={2.5} dot={{ r: 3 }} isAnimationActive={false} />
           </LineChart>
         </ResponsiveContainer>
       </div>
@@ -252,7 +250,7 @@ function Detective({ ledger, today, mark, demo }: Props) {
             }}
           >
             <summary>
-              <Icon weight="duotone" /> {title}
+              <Icon /> {title}
               <small>How did we find this?</small>
             </summary>
             <p>{why}</p>
@@ -294,7 +292,7 @@ function Missions({ profile, mark, ledger, today }: Props) {
             earned = profile.earned[i]
           return (
             <div key={name} className={earned ? 'won' : ''}>
-              <Icon weight="duotone" />
+              <Icon />
               <b>{name}</b>
               <p>{copy}</p>
               <small>{earned ? 'Earned ' + prettyDate(earned) : 'Locked'}</small>
@@ -323,7 +321,7 @@ function Missions({ profile, mark, ledger, today }: Props) {
           </div>
           {answer && (
             <p role="status">
-              {answer === q.answer ? 'Correct! ' : 'Try again. '}
+              {answer === q.answer ? 'Correct. ' : 'Try again. '}
               {q.why}
             </p>
           )}
@@ -343,20 +341,24 @@ function Missions({ profile, mark, ledger, today }: Props) {
     </>
   )
 }
-function download(lines: string[]) {
+async function download(lines: string[]) {
   const canvas = document.createElement('canvas')
   canvas.width = 1080
   canvas.height = 1200
+  const logo = new Image()
+  logo.src = './sprout.webp'
+  await logo.decode().catch(() => {})
   const pen = canvas.getContext('2d')!
-  pen.fillStyle = '#103f34'
+  pen.fillStyle = '#142921'
   pen.fillRect(0, 0, 1080, 1200)
-  pen.fillStyle = '#e3fae9'
+  pen.fillStyle = '#fdfbf7'
   pen.beginPath()
-  pen.roundRect(48, 48, 984, 1104, 58)
+  pen.roundRect(48, 48, 984, 1104, 32)
   pen.fill()
-  pen.fillStyle = '#125741'
-  pen.font = 'bold 52px sans-serif'
-  pen.fillText('MoneyWise   /   REWIND', 110, 168)
+  pen.fillStyle = '#115e46'
+  pen.font = '600 48px sans-serif'
+  pen.fillText('MoneyWise  ·  Rewind', 110, 168)
+  if (logo.naturalWidth) pen.drawImage(logo, 845, 90, 105, 105)
   lines.forEach((line, i) => {
     pen.font = i ? 'bold 45px sans-serif' : 'bold 70px sans-serif'
     pen.fillText(line, 110, 318 + i * 116, 860)
@@ -451,8 +453,8 @@ function Rewind({ ledger, profile, today, mark, demo }: Props) {
           <h3>{title}</h3>
           {i === 0 && (
             <>
-              <FilmSlate weight="duotone" />
-              <p>{m.rows.length} entries. One month to remember.</p>
+              <FilmSlate />
+              <p>{m.rows.length} entries. One month in your ledger.</p>
             </>
           )}
           {i === 1 && (
@@ -466,12 +468,7 @@ function Rewind({ ledger, profile, today, mark, demo }: Props) {
                   celebrate: false,
                 }}
               />
-              {m.received > 0 &&
-                Array.from({ length: 12 }, (_, n) => (
-                  <i key={n} style={{ left: n * 8 + '%', animationDelay: n * 0.08 + 's' }}>
-                    ₹
-                  </i>
-                ))}
+              <p>{m.rows.filter((r) => r.kind === 'in').length} incoming entries recorded</p>
             </>
           )}
           {i === 2 && (
@@ -506,7 +503,7 @@ function Rewind({ ledger, profile, today, mark, demo }: Props) {
           )}
           {i === 5 && (
             <>
-              <Medal weight="duotone" />
+              <Medal />
               <p>{earned.map((b) => b[0]).join(' · ') || 'No badges recorded this month.'}</p>
             </>
           )}

@@ -5,17 +5,19 @@ import {
   CalendarBlank,
   ClockCounterClockwise,
   House,
-  Plus,
+  ArrowDownLeft,
+  ArrowUpRight,
   Question,
   ShieldCheck,
   Play,
   CheckCircle,
-  MagicWand,
+  Scales,
   Compass,
+  Medal,
 } from '@phosphor-icons/react'
 import { Simulator } from './Simulator'
 import './simulator.css'
-import { localDate, prettyDate, progress, totals, type Entry, type Ledger } from './finance'
+import { localDate, prettyDate, progress, totals, type Kind, type Entry, type Ledger } from './finance'
 import { readLedger, writeLedger } from './storage'
 import { Balance, Insights, Savings, Spending, Tour } from './Dashboard'
 import { DeleteDialog, Dialog, EntryForm, GoalForm } from './Forms'
@@ -24,11 +26,11 @@ import type { Change } from './jar/motion'
 import { SavingsJar3D } from './jar/SavingsJar3D'
 
 type Modal =
-  | { type: 'entry'; entry?: Entry; purchase?: string }
+  | { type: 'entry'; kind?: Kind; entry?: Entry; purchase?: string }
   | { type: 'delete'; entry: Entry }
   | { type: 'goal' | 'help' }
 const Explore = lazy(() => import('./Explore'))
-const pages = { Overview: House, History: ClockCounterClockwise, 'What if': MagicWand, Explore: Compass }
+const pages = { Overview: House, History: ClockCounterClockwise, 'What if': Scales, Explore: Compass }
 type Page = keyof typeof pages
 
 export function App() {
@@ -85,7 +87,7 @@ export function App() {
     restart((n) => n + 1)
   }
   const [warning, setWarning] = useState(initial.error)
-  const [step, setStep] = useState(initial.ledger.toured ? -1 : 0)
+  const [step, setStep] = useState(-1)
   const [today, setToday] = useState(() => localDate())
   const [page, setPage] = useState<Page>('Overview')
   const [modal, setModal] = useState<Modal | null>(null)
@@ -140,7 +142,7 @@ export function App() {
     } else setChange(undefined)
     if (demo) setDemo(next)
     else setSaved(next)
-    setNotice(message ? { message: celebrate ? 'Goal reached!' : message, miniJar, added } : undefined)
+    setNotice(message ? { message: celebrate ? 'Goal reached' : message, miniJar, added } : undefined)
     close()
   }
 
@@ -159,9 +161,9 @@ export function App() {
   const actions = {
     entries,
     today,
-    add: () => {
+    add: (kind?: Kind) => {
       if (step >= 0) finishTour()
-      setModal({ type: 'entry' })
+      setModal({ type: 'entry', kind })
     },
     edit: (entry: Entry) => setModal({ type: 'entry', entry }),
     remove: (entry: Entry) => setModal({ type: 'delete', entry }),
@@ -173,7 +175,7 @@ export function App() {
       <header>
         <div className="wrap top">
           <button className="brand" onClick={() => navigate('Overview')}>
-            <img src="./sprout.svg" alt="" />
+            <img src="./sprout.webp" alt="" />
             MoneyWise
           </button>
           <nav aria-label="Main">
@@ -185,7 +187,7 @@ export function App() {
                   aria-current={page === name ? 'page' : undefined}
                   onClick={() => navigate(name)}
                 >
-                  <Icon weight={page === name ? 'fill' : 'regular'} />
+                  <Icon weight={page === name ? 'bold' : 'regular'} />
                   {name}
                 </button>
               )
@@ -198,12 +200,18 @@ export function App() {
               title="Help"
               onClick={() => setModal({ type: 'help' })}
             >
-              <Question size={26} />
+              <Question />
             </button>
-            <button className="primary" onClick={actions.add}>
-              <Plus weight="bold" />
-              Add entry
-            </button>
+            <div className="quick">
+              <button className="primary" onClick={() => actions.add('in')}>
+                <ArrowDownLeft weight="bold" />
+                Money in
+              </button>
+              <button className="secondary spend" onClick={() => actions.add('out')}>
+                <ArrowUpRight weight="bold" />
+                Money out
+              </button>
+            </div>
           </div>
         </div>
       </header>
@@ -215,19 +223,6 @@ export function App() {
             <button onClick={() => switchDemo(false)}>Exit demo</button>
           </div>
         )}
-        {!demo && step < 0 && !profile.introduced && (
-          <div className="demo-bar">
-            <button
-              onClick={() => {
-                dismiss()
-                navigate('Explore')
-              }}
-            >
-              New! Explore your money story →
-            </button>
-            <button onClick={dismiss}>Dismiss</button>
-          </div>
-        )}
         {warning && (
           <p className="warning" role="alert">
             {warning}
@@ -235,10 +230,27 @@ export function App() {
         )}
         <div className="row heading">
           <h1>{page}</h1>
-          <span>
-            <CalendarBlank />
-            {prettyDate(today, true)}
-          </span>
+          {page === 'Overview' &&
+          !demo &&
+          step < 0 &&
+          !saved.toured &&
+          !profile.introduced &&
+          !entries.length ? (
+            <div className="welcome">
+              <button className="link" onClick={() => setStep(0)}>
+                Take tour
+              </button>
+              <button className="secondary" onClick={() => switchDemo(true)}>
+                <Play weight="fill" />
+                Try demo
+              </button>
+            </div>
+          ) : (
+            <span>
+              <CalendarBlank />
+              {prettyDate(today, true)}
+            </span>
+          )}
         </div>
         {page === 'Overview' ? (
           <>
@@ -291,7 +303,8 @@ export function App() {
       </main>
       {badge && (
         <div className="award" role="status">
-          ★ Unlocked · {badge}
+          <Medal />
+          Unlocked · {badge}
         </div>
       )}
       <footer className="wrap">
@@ -310,6 +323,7 @@ export function App() {
           close={close}
           today={today}
           entry={modal.entry}
+          initialKind={modal.kind}
           purchase={modal.purchase}
           save={(data) => {
             const id = modal.entry?.id ?? entries.reduce((n, e) => Math.max(n, e.id), 0) + 1
@@ -349,8 +363,8 @@ export function App() {
             {demo ? 'Exit demo' : 'Try demo'}
           </button>
           <p>
-            Log pocket money and expenses with Add entry. Edit or delete a transaction in History. This week
-            includes today and the previous six days.
+            Log pocket money and expenses with Money in or Money out. Edit or delete a transaction in History.
+            This week includes today and the previous six days.
           </p>
           <p>
             Your full balance counts towards your savings goal. The daily amount divides the remaining gap by

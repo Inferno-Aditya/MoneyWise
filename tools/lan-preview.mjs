@@ -18,13 +18,14 @@ const mime = {
   '.js': 'text/javascript; charset=utf-8',
   '.css': 'text/css; charset=utf-8',
   '.woff2': 'font/woff2',
+  '.webp': 'image/webp',
   '.svg': 'image/svg+xml',
   '.md': 'text/plain; charset=utf-8',
 }
 const assets = new Map()
 for (const folder of ['', 'assets/']) {
   for (const file of readdirSync(join(root, folder), { withFileTypes: true })) {
-    if (!folder && !['index.html', 'sprout.svg', 'third-party-licenses.md'].includes(file.name)) continue
+    if (!folder && !['index.html', 'sprout.svg', 'sprout.webp', 'third-party-licenses.md'].includes(file.name)) continue
     const type = mime[extname(file.name)]
     if (file.isFile() && type) {
       assets.set('/' + folder + file.name, { type, data: readFileSync(join(root, folder, file.name)) })

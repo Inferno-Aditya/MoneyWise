@@ -41,7 +41,7 @@ test('accessible dashboard, form, history and simulator', async ({ page }) => {
     expect(violations.map((v) => [v.id, v.nodes.map((n) => n.target)])).toEqual([])
   }
   await scan()
-  await click(page, 'Add entry')
+  await click(page, 'Money in')
   await scan()
   await click(page, 'Close')
   await click(page, 'History')
@@ -51,8 +51,11 @@ test('accessible dashboard, form, history and simulator', async ({ page }) => {
 })
 
 async function entry(page: Page, type: 'in' | 'out', category: string, value: string, note = '') {
-  await click(page, 'Add entry')
   await click(page, 'Money ' + type)
+  await expect(dialog(page).getByRole('button', { name: 'Money ' + type })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  )
   await amount(page).fill(value)
   await dialog(page).getByRole('combobox').selectOption(category)
   await dialog(page).getByLabel(/Note/).fill(note)
@@ -69,6 +72,7 @@ async function setGoal(page: Page, date = '2027-01-01') {
 }
 
 test('walkthrough, skip, help and replay', async ({ page }) => {
+  await click(page, 'Take tour')
   await click(page, 'Skip tour')
   await page.reload()
   await expect(button(page, 'Skip tour')).toHaveCount(0)
@@ -86,7 +90,6 @@ test('walkthrough, skip, help and replay', async ({ page }) => {
 })
 
 test('all six features, reopening and immediate recalculation', async ({ page }) => {
-  await click(page, 'Skip tour')
   await entry(page, 'in', 'Pocket money', '2000')
   await entry(page, 'out', 'Snacks', '450', 'Cookies')
   await entry(page, 'out', 'Travel', '250')
@@ -111,6 +114,7 @@ test('all six features, reopening and immediate recalculation', async ({ page })
   await noOverflow(page)
   await expect(page.getByRole('listitem').first()).toContainText('₹100')
   await page.getByRole('searchbox').fill('cook')
+  if (await button(page, 'Filters').isVisible()) await click(page, 'Filters')
   await page.getByLabel('Type').selectOption('out')
   await page.getByLabel('Category').selectOption('Snacks')
   await page.getByLabel('From').fill('2026-12-12')
@@ -140,7 +144,7 @@ test('all six features, reopening and immediate recalculation', async ({ page })
 })
 
 test('reject invalid input and show large and negative balances', async ({ page }) => {
-  await click(page, 'Add entry')
+  await click(page, 'Money in')
   await click(page, 'Save entry')
   await expect(dialog(page).getByRole('alert')).toHaveCount(2)
   for (const s of ['-9', '0', '9.999', ' ', '2e3']) {
@@ -161,7 +165,6 @@ test('reject invalid input and show large and negative balances', async ({ page 
 })
 
 test('preview has no side effects, then explicitly save the purchase', async ({ page }) => {
-  await click(page, 'Skip tour')
   await entry(page, 'in', 'Gift', '1500')
   await setGoal(page, '2026-12-22')
   const saved = () => page.evaluate(() => localStorage.getItem('moneywise.v1'))

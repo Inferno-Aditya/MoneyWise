@@ -35,7 +35,7 @@ export function Simulator({ onPrice, balance, goal, today, setGoal, record }: Pr
     <div className="simulator">
       <section className="panel scenario">
         <h2>
-          <ShoppingBag weight="duotone" />
+          <ShoppingBag />
           Try a purchase
         </h2>
         <p>See what changes before you spend. Nothing is saved until you confirm an entry.</p>
@@ -70,7 +70,7 @@ export function Simulator({ onPrice, balance, goal, today, setGoal, record }: Pr
       </section>
       <section className="panel comparison">
         <h2>
-          <Target weight="duotone" />
+          <Target />
           Purchase impact
         </h2>
         <div aria-live="polite">

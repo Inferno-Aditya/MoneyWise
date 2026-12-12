@@ -9,8 +9,8 @@ import {
   Lightbulb,
   PencilSimple,
   Plus,
-  Sparkle,
   Target,
+  TrendUp,
 } from '@phosphor-icons/react'
 import {
   goalInsight,
@@ -22,7 +22,7 @@ import {
   type Goal,
   type Summary,
 } from './finance'
-import { GoalArt, Landscape } from './Illustrations'
+import { GoalArt } from './Illustrations'
 import { AnimatedMoney, SavingsJar3D } from './jar/SavingsJar3D'
 import type { Change, Level } from './jar/motion'
 import { colors } from './History'
@@ -33,7 +33,7 @@ export function Balance({ summary, level, change }: { summary: Summary; level: L
   const balance = money(summary.balance)
   return (
     <section className="hero" aria-label="Balance summary">
-      <Landscape />
+      <div aria-hidden="true" className="landscape" key={Math.floor(level.percent / 25)} />
       <SavingsJar3D level={level} change={change} />
       <div className="hero-text">
         <h2>Total balance</h2>
@@ -75,7 +75,7 @@ export function Savings({ balance, today, goal, edit }: SavingsProps) {
     <section className="panel savings">
       <div className="row">
         <h2>
-          <Target weight="duotone" />
+          <Target />
           Savings goal
         </h2>
         {goal && (
@@ -99,8 +99,8 @@ export function Savings({ balance, today, goal, edit }: SavingsProps) {
           </div>
         ) : (
           <div>
-            <h3>What’s on your wishlist?</h3>
-            <p>Pick a target and watch your jar fill up.</p>
+            <h3>No savings goal yet</h3>
+            <p>Choose a target amount and date to track your daily pace.</p>
             <button className="secondary" onClick={edit}>
               <Plus />
               Set goal
@@ -119,7 +119,7 @@ export function Savings({ balance, today, goal, edit }: SavingsProps) {
           >
             <motion.div
               initial={false}
-              animate={{ width: status.percent + '%' }}
+              animate={{ scaleX: status.percent / 100 }}
               transition={{ duration: reduce ? 0 : 0.48 }}
             />
           </div>
@@ -137,19 +137,19 @@ export function Insights({ summary, goal, today }: { summary: Summary; goal: Goa
   return (
     <section className="panel insights">
       <h2>
-        <Sparkle weight="duotone" />
-        Smart insights
+        <TrendUp />
+        Insights
       </h2>
       <div aria-live="polite">
         <p>
           <span>
-            <Flag weight="duotone" />
+            <Flag />
           </span>
           {goalInsight(summary.balance, goal, today)}
         </p>
         <p>
           <span>
-            <Lightbulb weight="duotone" />
+            <Lightbulb />
           </span>
           {spendingInsight(summary)}
         </p>
@@ -166,7 +166,7 @@ export function Spending({ summary: { spent, spending } }: { summary: Summary })
     <section className="panel spending">
       <div className="row">
         <h2>
-          <ChartDonut weight="duotone" />
+          <ChartDonut />
           Spending by category
         </h2>
       </div>

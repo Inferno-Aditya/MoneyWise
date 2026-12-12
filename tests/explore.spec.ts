@@ -5,7 +5,7 @@ test('Explore keeps practice isolated, plays history and exports a monthly recap
   page.on('pageerror', (e) => errors.push(e.message))
   await page.goto('/')
   const click = (name: string) => page.getByRole('button', { name, exact: true }).click()
-  await click('Skip tour')
+
   const snapshot = () => page.evaluate(() => JSON.stringify(localStorage))
   const before = await snapshot()
   await click('Explore')

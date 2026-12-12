@@ -110,13 +110,15 @@ export function EntryForm({
   close,
   entry,
   save,
+  initialKind,
   purchase,
 }: Common & {
   entry?: Entry
   save: (e: Omit<Entry, 'id'>) => void
+  initialKind?: Kind
   purchase?: string
 }) {
-  const [kind, setKind] = useState<Kind>(entry?.kind ?? (purchase ? 'out' : 'in'))
+  const [kind, setKind] = useState<Kind>(entry?.kind ?? (purchase ? 'out' : (initialKind ?? 'in')))
   const [amount, setAmount] = useState(entry ? String(entry.amount / 100) : (purchase ?? ''))
   const [category, setCategory] = useState<Category | ''>(entry?.category ?? '')
   const [date, setDate] = useState(entry?.date ?? today)

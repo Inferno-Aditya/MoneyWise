@@ -2,11 +2,7 @@ import { useLayoutEffect, useRef } from 'react'
 import { createPortal } from 'react-dom'
 const steps = [
   ['.hero-text h2', 'Meet your balance', 'Money in minus money out gives you the amount available.'],
-  [
-    '.top .primary',
-    'Make your first entry',
-    'Log pocket money or an expense with a date, amount and category.',
-  ],
+  ['.quick', 'Money in or money out', 'Log pocket money or an expense with a date, amount and category.'],
   ['.hero .jar', 'Watch your jar', 'Coins move in and out as your balance changes against your target.'],
   ['.savings', 'Give your savings a goal', 'Choose an amount and a date for something on your wishlist.'],
   ['.spending', 'Follow the money', 'Select a category to find its share of your spending.'],
@@ -114,7 +110,7 @@ export function Tour({
         }}
       >
         <div className="row">
-          <img alt="" src="./sprout.svg" width="43" />
+          <img alt="" src="./sprout.webp" width="36" height="36" />
           <div aria-live="polite">
             <small>
               Quick tour · {step + 1} of {steps.length}
