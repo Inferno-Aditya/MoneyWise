@@ -1,0 +1,25 @@
+import { defineConfig } from '@playwright/test'
+
+export default defineConfig({
+  testDir: './tests',
+  testMatch: '**/*.spec.ts',
+  timeout: 45_000,
+  use: {
+    baseURL: 'http://localhost:4173',
+    channel: process.env.PW_CHROMIUM ? undefined : 'chrome',
+    timezoneId: 'Asia/Kolkata',
+    locale: 'en-IN',
+    trace: 'retain-on-failure',
+  },
+  projects: [
+    { name: 'laptop', use: { viewport: { width: 1366, height: 850 } } },
+    { name: 'tablet', use: { viewport: { width: 820, height: 1080 }, hasTouch: true } },
+    { name: 'phone', use: { viewport: { width: 320, height: 640 }, hasTouch: true, isMobile: true, reducedMotion: 'reduce' } },
+  ],
+  webServer: {
+    reuseExistingServer: true,
+    command: 'npm run preview -- --port 4173 --strictPort',
+    url: 'http://localhost:4173',
+  },
+})
+
