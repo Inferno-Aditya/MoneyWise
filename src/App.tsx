@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react'
-import { CalendarBlank, ClockCounterClockwise, House, Plus, Question, ShieldCheck, Play, CheckCircle } from '@phosphor-icons/react'
+import { CalendarBlank, ClockCounterClockwise, House, Plus, Question, ShieldCheck, Play, CheckCircle, MagicWand } from '@phosphor-icons/react'
+import { Simulator } from './Simulator'
+import './simulator.css'
 import { localDate, prettyDate, progress, totals, type Entry, type Ledger } from './finance'
 import { readLedger, writeLedger } from './storage'
 import { Balance, Insights, Savings, Spending, Tour } from './Dashboard'
@@ -7,8 +9,8 @@ import { DeleteDialog, Dialog, EntryForm, GoalForm } from './Forms'
 import { History } from './History'
 
 type Modal = { type: 'entry'; entry?: Entry; purchase?: string } | { type: 'delete'; entry: Entry } | { type: 'goal' | 'help' }
-type Page = 'Overview' | 'History'
-const pages = { Overview: House, History: ClockCounterClockwise }
+const pages = { Overview: House, History: ClockCounterClockwise, 'What if': MagicWand }
+type Page = keyof typeof pages
 
 export function App() {
   const [initial] = useState(readLedger)
@@ -91,7 +93,9 @@ export function App() {
           <Insights summary={summary} goal={goal} today={today}/>
           <History {...actions} viewAll={() => navigate('History')}/>
         </div>
-      </> : <History {...actions}/>}
+      </> : page === 'History' ? <History {...actions}/> :
+        <Simulator balance={summary.balance} goal={goal} today={today} setGoal={() => setModal({ type: 'goal' })}
+          record={purchase => setModal({ type: 'entry', purchase })}/>}
     </main>
     <footer className="wrap"><ShieldCheck/>Stored in this browser only. Educational demo with fictional data.</footer>
     {notice && <div role="status" className="notice"><CheckCircle weight="fill"/>{notice.message}</div>}
@@ -99,6 +103,7 @@ export function App() {
       const id = modal.entry?.id ?? entries.reduce((n, e) => Math.max(n, e.id), 0) + 1
       const next = [...entries.filter(e => e.id !== id), { ...data, id }]
       commit({ ...ledger, entries: next }, modal.entry ? 'Entry updated' : 'Entry added', modal.entry ? undefined : id)
+      if (page === 'What if') navigate('Overview')
     }}/>}
     {modal?.type === 'goal' && <GoalForm today={today} goal={goal} close={close} save={next => commit({ ...ledger, goal: next }, 'Goal saved')}/>}
     {modal?.type === 'delete' && <DeleteDialog entry={modal.entry} close={close}

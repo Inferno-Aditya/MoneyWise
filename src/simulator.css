@@ -1,0 +1,32 @@
+.simulator { display:grid; gap:20px; grid-template-columns:1fr 1.2fr }
+.scenario { display:grid; gap:18px }
+.prices { display:grid; grid-template-columns:repeat(4,1fr); gap:8px }
+.prices button { padding:7px; min-height:42px }
+.prices button[aria-pressed=true] { box-shadow:inset 0 0 0 2px var(--green) }
+.jar-preview { background:#ddf7e6; display:flex; align-items:center; gap:5px; border-radius:18px; padding:12px 10px 12px 0 }
+.jar-preview svg { width:48%; flex:none }
+.jar-preview span { font-size:14px }
+.jar-preview strong { display:block; font-size:26px; letter-spacing:-.03em }
+.comparison { display:flex; flex-direction:column; gap:22px }
+.comparison table { border-collapse:collapse; width:100%; table-layout:fixed; text-align:right }
+.comparison td, .comparison th { padding:15px 7px; border-bottom:1px solid var(--line) }
+.comparison thead { color:var(--muted); font-size:14px }
+.comparison th:first-child { text-align:left; width:36%; padding-left:0 }
+.comparison tr>:last-child { color:var(--green); background:#eff9f2; font-weight:750; padding-right:12px }
+.comparison p { margin-top:16px }
+.comparison .shortfall { background:#ffece6; color:#953822; padding:10px; border-radius:12px }
+.comparison .actions { margin-top:auto; justify-content:space-between }
+@media(max-width:850px) {
+  .simulator { grid-template-columns:minmax(0,1fr); gap:15px }
+  .jar-preview svg { max-width:180px }
+}
+@media(max-width:500px) {
+  .comparison table { font-size:14px }
+  .comparison td, .comparison th { padding:12px 4px }
+  .comparison tr>:last-child { padding-right:6px }
+  .comparison .primary { padding:10px; font-size:14px }
+  .scenario { gap:13px }
+  .prices { gap:5px }
+  .prices button { padding:4px; font-size:14px }
+  .jar-preview strong { font-size:21px }
+}
