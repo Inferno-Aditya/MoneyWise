@@ -369,20 +369,7 @@ nav button[aria-current] {
 .tour h3 {
   margin: 4px 0 2px;
 }
-@keyframes guide {
-  0%,
-  100% {
-    box-shadow: 0 0 0 0 transparent;
-  }
-  45% {
-    box-shadow: 0 0 0 5px #f7bf47a3;
-  }
-}
-[data-tour='1'] .top .primary,
-[data-tour='2'] .savings,
-[data-tour='3'] nav button:last-child {
-  animation: guide 1.5s ease-in-out 2;
-}
+
 .tour p {
   color: #5b5645;
   font-size: 14px;

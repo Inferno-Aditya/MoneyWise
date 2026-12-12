@@ -74,7 +74,7 @@ test('walkthrough, skip, help and replay', async ({ page }) => {
   await expect(button(page, 'Skip tour')).toHaveCount(0)
   await click(page, 'Help')
   await click(page, 'Replay tour')
-  for (let i = 0; i < 3; i++) {
+  for (let i = 0; i < 9; i++) {
     await click(page, 'Next')
     await noOverflow(page)
   }

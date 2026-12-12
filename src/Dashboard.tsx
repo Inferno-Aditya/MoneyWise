@@ -3,20 +3,14 @@ import { motion, useReducedMotion } from 'motion/react'
 import {
   ArrowDownLeft,
   ArrowUpRight,
-  ArrowsLeftRight,
   CalendarBlank,
   ChartDonut,
-  CheckCircle,
   Flag,
   Lightbulb,
   PencilSimple,
   Plus,
   Sparkle,
   Target,
-  Wallet,
-  ArrowRight,
-  ArrowLeft,
-  ShoppingCart,
 } from '@phosphor-icons/react'
 import {
   goalInsight,
@@ -71,69 +65,7 @@ export function Balance({ summary, level, change }: { summary: Summary; level: L
   )
 }
 
-const guide = [
-  {
-    title: 'Meet your balance',
-    copy: 'Money in minus money out. Watch your balance change with every entry.',
-    icon: Wallet,
-  },
-  {
-    title: 'Add your first entry',
-    copy: 'Tap Add entry, choose money in or out, then enter the amount, category and date.',
-    icon: ArrowsLeftRight,
-  },
-  {
-    title: 'Fill your savings jar',
-    copy: 'Set a savings goal and a target date. Your balance fills the jar as you get closer.',
-    icon: Target,
-  },
-  {
-    title: 'Try a purchase first',
-    copy: 'Open What if to see how a purchase would change your goal without saving an entry.',
-    icon: ShoppingCart,
-  },
-]
-
-export function Tour({ step, go, finish }: { step: number; go: (n: number) => void; finish: () => void }) {
-  const item = guide[step]
-  const Icon = item.icon
-  const last = step === guide.length - 1
-  return (
-    <aside className="tour" aria-label="Quick tour">
-      <motion.div
-        className="tour-icon"
-        key={item.title}
-        initial={{ scale: 0.8, rotate: -12 }}
-        animate={{ scale: 1, rotate: 0 }}
-      >
-        <Icon size={30} weight="duotone" />
-      </motion.div>
-      <div aria-live="polite" aria-atomic="true">
-        <motion.div key={step} initial={{ opacity: 0.2, x: 6 }} animate={{ opacity: 1, x: 0 }}>
-          <div className="tour-label">
-            Quick tour <span>{step + 1} of 4</span>
-          </div>
-          <h3>{item.title}</h3>
-          <p>{item.copy}</p>
-        </motion.div>
-      </div>
-      <div className="controls">
-        <button className="link" onClick={finish}>
-          Skip tour
-        </button>
-        {step > 0 && (
-          <button className="icon" aria-label="Previous step" onClick={() => go(step - 1)}>
-            <ArrowLeft />
-          </button>
-        )}
-        <button className="primary" onClick={() => (last ? finish() : go(step + 1))}>
-          {last ? 'Finish' : 'Next'}
-          {last ? <CheckCircle /> : <ArrowRight />}
-        </button>
-      </div>
-    </aside>
-  )
-}
+export { Tour } from './Tour'
 
 type SavingsProps = { balance: number; today: string; goal: Goal | null; edit: () => void }
 export function Savings({ balance, today, goal, edit }: SavingsProps) {

@@ -1,10 +1,11 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { ArrowRight, ShoppingBag, Target } from '@phosphor-icons/react'
 import { amountError, AmountField } from './Forms'
 import { money, parseAmount, percentage, progress, type Goal } from './finance'
 import { AnimatedMoney, SavingsJar3D } from './jar/SavingsJar3D'
 
 type Props = {
+  onPrice?: (n: number) => void
   balance: number
   goal: Goal | null
   today: string
@@ -18,9 +19,14 @@ function dailyText(value: ReturnType<typeof progress>) {
 }
 
 // All projections derive from the current ledger. Only the entry form can save a purchase.
-export function Simulator({ balance, goal, today, setGoal, record }: Props) {
+export function Simulator({ onPrice, balance, goal, today, setGoal, record }: Props) {
   const [raw, setRaw] = useState('')
   const cost = parseAmount(raw)
+  useEffect(() => {
+    if (!cost) return
+    const timer = setTimeout(() => onPrice?.(cost), 450)
+    return () => clearTimeout(timer)
+  }, [cost])
   const after = balance - (cost ?? 0)
   const beforeGoal = goal && progress(balance, goal, today)
   const afterGoal = goal && progress(after, goal, today)

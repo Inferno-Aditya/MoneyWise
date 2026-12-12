@@ -169,6 +169,8 @@ export function readProfile(): Profile {
       p &&
       typeof p.earned === 'object' &&
       p.earned &&
+      !Array.isArray(p.earned) &&
+      Object.entries(p.earned).every(([key, date]) => /^\d$/.test(key) && typeof date === 'string') &&
       Array.isArray(p.actions) &&
       p.actions.every((a: unknown) => typeof a === 'string')
     )
