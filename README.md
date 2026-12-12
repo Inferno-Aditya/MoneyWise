@@ -22,7 +22,7 @@ npm run preview
 
 Open the local URL Vite prints, normally [http://localhost:4173](http://localhost:4173). Keep the terminal open while using the app. For live editing, run `npm run dev` instead. Development and preview use different ports, so each has separate saved data.
 
-The tracker starts empty. Follow the four-step guide or choose **Skip tour**. Use **Help → Replay tour** to see it again. Keep real names, personal details and actual financial records out of the app.
+The tracker starts empty. Follow the ten-step guide or choose **Skip tour**. Use **Help → Replay tour** to see it again. Keep real names, personal details and actual financial records out of the app.
 
 For a phone preview on a home network using 192.168.x.x addresses, run `node tools/lan-preview.mjs` after building or double-click `Start MoneyWise LAN.cmd` on Windows. Open the printed address on the same network. The preview stops after 60 minutes or when you press Ctrl+C.
 
@@ -42,7 +42,23 @@ For a phone preview on a home network using 192.168.x.x addresses, run `node too
 <img src="docs/mobile.png" width="312" alt="Overview on a 390 pixel phone with the goal above the category chart">
 <img src="docs/history.png" width="256" alt="History on a 320 pixel phone with the last seven dates selected">
 
+## Explore MoneyWise
+
+Choose **Explore → Try demo** to practise with 52 fictional transactions across two months and a headphones goal. Return to **Explore** to open the four activities. Demo changes and rewards stay in memory. **Reset demo** restores the sample and **Exit demo** returns to your own tracker.
+
+![Explore menu with all four activities](docs/explore.png)
+
+- **Financial Time Machine** replays entries from oldest to newest. Drag the slider or change playback speed to inspect how each transaction changes the running balance. [See the replay](docs/view0.png)
+- **Spending Detective** explains patterns in recorded expenses. Compare the latest seven calendar days with the previous seven, investigate repeated purchases and see how small expenses add up. [See the findings](docs/view1.png)
+- **MoneyWise Missions** includes ten badges and a maths quiz based on your entries. Answer five distinct questions correctly for Quiz Whiz. Earned badges stay unlocked after edits. [See the missions](docs/view2.png)
+- **MoneyWise Rewind** tells a monthly story in seven scenes. The opening balance carries forward from earlier months. Use the controls or arrow keys on the story, then download a summary PNG generated in your browser. [See Rewind](docs/view3.png)
+
+<img src="docs/tour.png" width="256" alt="First step of the guided tour">
+<img src="docs/explore-phone.png" width="256" alt="Explore on a narrow phone">
+
 ## How the project works
+
+- **Explore.** `src/discover.ts` calculates timelines, findings, quizzes and rewards. `src/Explore.tsx` loads on demand. The separate `moneywise.explore.v1` profile stores badge dates, activity progress including previewed prices and the guide invitation preference. `src/Tour.tsx` positions the walkthrough.
 
 - **State and storage.** `src/App.tsx` owns the current entries, one editable goal and the tour setting. `src/storage.ts` validates and saves them under `moneywise.v1` in localStorage. Browser profiles, ports and devices have separate data. Use one editing tab at a time. Clearing site data or ending a private session can erase entries. A visible warning reports storage failures.
 - **Money.** `src/finance.ts` converts a rupee string into integer paise before arithmetic. For example, ₹1.15 becomes 115. Each amount needs one to nine whole digits and optionally one or two decimal places. A signed balance can go below zero. Chart shares use expenses alone. If two categories tie, the alphabetical first appears in the insight.
@@ -68,8 +84,8 @@ npm run check
 
 The command runs strict TypeScript checks, builds the static site in `dist/`, runs Vitest and exercises the production preview in Playwright. Google Chrome must be installed. Alternatively install Chromium with `npx playwright install chromium` and set the environment variable `PW_CHROMIUM=1` before testing. Keep port 4173 available or use an existing preview of this build.
 
-- `npm test` runs 11 unit and component tests for input parsing, dates, sorting, alert arithmetic, storage, keyboard controls, the simulator, fractional fill, coin geometry and trajectories.
-- `npm run test:e2e` runs eight scenarios at each of 1366×850, 820×1080 and 320×640 in Chrome. The suite uses a fixed date and isolated fictional ledgers. It checks workflow results, console errors, horizontal overflow, automated accessibility rules, WebGL rendering, rapid changes, goal completion, reduced motion and SVG fallback. Browser emulation does not cover every physical device or assistive technology.
+- `npm test` runs 14 unit and component tests for input parsing, dates, sorting, alert arithmetic, storage, keyboard controls, the simulator, fractional fill, coin geometry, trajectories, calendar boundaries, spending findings and badge rules.
+- `npm run test:e2e` runs nine scenarios at each of 1366×850, 820×1080 and 320×640 in Chrome. The suite uses a fixed date and isolated fictional ledgers. It checks workflow results, console errors, horizontal overflow, automated accessibility rules, WebGL rendering, rapid changes, goal completion, reduced motion SVG fallback, demo isolation, replay, missions and PNG download. Browser emulation does not cover every physical device or assistive technology.
 - `npm run format` applies Prettier to the source, tests and configuration.
 
 ## Requirements checklist
@@ -86,10 +102,10 @@ The command runs strict TypeScript checks, builds the static site in `dist/`, ru
 
 ## AI, tools and third-party resources
 
-OpenAI Codex provided substantial AI assistance with interpreting the brief, planning, UI design, generating the application, SVG illustrations, 3D jar, shaders and animation, writing and running tests, debugging and preparing this README. The selected direction included React and TypeScript, a skippable first-use guide and a purchase preview. No AI service runs in the app. The participant must review and understand the implementation, make their own contributions, and accurately disclose the assistance in the submission form.
+OpenAI Codex provided substantial AI assistance with interpreting the brief, planning, UI design, generating the application, SVG illustrations, 3D jar, shaders and animation, building the tour, demo, Explore activities and PNG export, writing and running tests, debugging and preparing this README. The selected direction included React and TypeScript, a skippable first-use guide and a purchase preview. No AI service runs in the app. The participant must review and understand the implementation, make their own contributions, and accurately disclose the assistance in the submission form.
 
 - **Brief and rules** came from the provided IAIB 2026 MoneyWise problem statement and participation terms. The example transactions are fictional.
-- **Runtime** uses React, React DOM, React Is, Motion for React, Recharts, Three.js with WebGL 2, Phosphor Icons for React, CSS, inline SVG and browser APIs including localStorage and Intl.
+- **Runtime** uses React, React DOM, React Is, Motion for React, Recharts, Three.js with WebGL 2, Phosphor Icons for React, CSS, inline SVG and browser APIs including localStorage, Canvas and Intl.
 - **Fonts** are Nunito and DM Sans, served locally through Fontsource Variable under the SIL Open Font License. The original sprout logo, fallback jar and landscape use SVG. Screenshots and the animation preview were captured in Chrome using Playwright. FFmpeg encoded the preview and FFprobe checked the file.
 - **Development** used Node.js, npm, Vite, the React plugin for Vite, TypeScript and type definitions for React, React DOM, Three.js and Node, Rapier 3D Compat for offline coin placement, Prettier, Git and PowerShell. Python with python-docx and the Codex document, design, Three.js materials and animation guidance helped inspect the brief and plan the interface.
 - **Testing** uses Vitest, jsdom, React Testing Library, user-event, jest-dom, Playwright Test, Google Chrome and axe-core for Playwright. The dependency versions are recorded in `package-lock.json`. Vite generates `dist/third-party-licenses.md` with bundled dependency notices.
