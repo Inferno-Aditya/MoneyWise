@@ -1,4 +1,4 @@
-# MoneyWise
+# MoneyWise — UpGradFinance Money Tracker
 
 **IAIB 2026 · BUILD — Financial Literacy**
 
@@ -23,6 +23,8 @@ npm run preview
 Open the local URL Vite prints, normally [http://localhost:4173](http://localhost:4173). Keep the terminal open while using the app. For live editing, run `npm run dev` instead. Development and preview use different ports, so each has separate saved data.
 
 The tracker starts empty. Follow the four-step guide or choose **Skip tour**. Use **Help → Replay tour** to see it again. Keep real names, personal details and actual financial records out of the app.
+
+For a phone preview on a home network using 192.168.x.x addresses, run `node tools/lan-preview.mjs` after building or double-click `Start MoneyWise LAN.cmd` on Windows. Open the printed address on the same network. The preview stops after 60 minutes or when you press Ctrl+C.
 
 ## Try the example
 
