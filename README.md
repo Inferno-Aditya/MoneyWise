@@ -8,6 +8,8 @@ This educational demo uses fictional data. It offers arithmetic examples only. I
 
 ![Dashboard showing ₹1,500 available and 75% of a ₹2,000 headphones goal saved](docs/dashboard.png)
 
+[Watch the 3D jar fill, empty and celebrate a ₹10,000 goal](docs/savings-jar.mp4)
+
 ## Run locally
 
 Use Node.js 22.23.2 and npm 10.9.8, the versions used for testing. In the project folder run
@@ -44,8 +46,17 @@ The tracker starts empty. Follow the four-step guide or choose **Skip tour**. Us
 - **Money.** `src/finance.ts` converts a rupee string into integer paise before arithmetic. For example, ₹1.15 becomes 115. Each amount needs one to nine whole digits and optionally one or two decimal places. A signed balance can go below zero. Chart shares use expenses alone. If two categories tie, the alphabetical first appears in the insight.
 - **Dates.** Entries use real calendar dates through today. New goal deadlines are today or later. A rolling week includes today and six preceding dates. The app takes the local calendar date and calculates differences between date-only values to avoid clock changes.
 - **Savings.** The full balance counts towards the target. Only the visual progress is limited to 0–100%. The gap equals the target less the balance, with a minimum of zero. Divide the gap by days remaining and round up to the next paise. Completed goals, due dates today and expired dates have separate messages.
-- **Experience.** `Forms.tsx` validates edits. `History.tsx` sorts entries by transaction date and then creation order. Its filters leave dashboard totals unchanged. `Dashboard.tsx` displays the summaries and tour. `Donut.tsx` loads the chart when spending exists. `Illustrations.tsx` draws the jar, coins, landscape and target flag. Motion respects reduced-motion preferences.
+- **Experience.** `Forms.tsx` validates edits. `History.tsx` sorts entries by transaction date and then creation order. Its filters leave dashboard totals unchanged. `Dashboard.tsx` displays the summaries and tour. `Donut.tsx` loads the chart when spending exists. `Illustrations.tsx` draws the landscape and target flag. Motion respects reduced-motion preferences.
 - **Purchase preview.** `Simulator.tsx` holds a temporary price and runs the same goal calculation for the current and projected balances. It never writes to storage. The normal entry form handles the final transaction.
+
+### How the glass jar works
+
+`SavingsJar3D` receives the balance, target and exact goal percentage. For a ₹10,000 goal, a ₹4,990 balance produces 49.9%, or 99.8 of 200 visual coins. The top layer interpolates between whole coins. The rupee amount and percentage remain the precise reference, since a tiny change can be smaller than a pixel.
+
+- The signed difference between the old and new balances controls the direction, batch size and amount label. Deposits tumble in and bounce. Expenses lift coins out. Even a one-paise change triggers feedback. Without a goal the jar stays empty after the temporary animation. At or above the target it stays full.
+- Editing the goal adjusts the pile without showing a cash transaction. Reaching the target triggers a shimmer and sparkles. Loading a saved balance restores it quietly. Purchase previews use temporary values and never trigger the celebration.
+- `src/jar/scene.ts` builds the rounded glass profile and an instanced gold coin mesh. Custom shaders refract the interior view, simulate studio reflections and shade the milled edges and raised ₹ marks. The scene loads on demand and stops drawing once settled. An SVG fallback covers unavailable WebGL 2, and reduced motion shows the final state immediately.
+- Rapier simulated the resting pile offline. `npm run bake:coins` regenerates the checked-in transforms in `src/jar/pile.json` from a fixed seed. This step is optional. In the browser, timed trajectories and damped rebounds move the coins without running the physics engine.
 
 ## Verification
 
@@ -55,8 +66,8 @@ npm run check
 
 The command runs strict TypeScript checks, builds the static site in `dist/`, runs Vitest and exercises the production preview in Playwright. Google Chrome must be installed. Alternatively install Chromium with `npx playwright install chromium` and set the environment variable `PW_CHROMIUM=1` before testing. Keep port 4173 available or use an existing preview of this build.
 
-- `npm test` runs eight unit and component tests for input parsing, dates, sorting, alert arithmetic, storage, keyboard controls and the simulator.
-- `npm run test:e2e` runs five scenarios at each of 1366×850, 820×1080 and 320×640 in Chrome. The suite uses a fixed date and isolated fictional ledgers. It checks workflow results, console errors, horizontal overflow and automated accessibility rules. Browser emulation does not cover every physical device or assistive technology.
+- `npm test` runs 11 unit and component tests for input parsing, dates, sorting, alert arithmetic, storage, keyboard controls, the simulator, fractional fill, coin geometry and trajectories.
+- `npm run test:e2e` runs eight scenarios at each of 1366×850, 820×1080 and 320×640 in Chrome. The suite uses a fixed date and isolated fictional ledgers. It checks workflow results, console errors, horizontal overflow, automated accessibility rules, WebGL rendering, rapid changes, goal completion, reduced motion and SVG fallback. Browser emulation does not cover every physical device or assistive technology.
 - `npm run format` applies Prettier to the source, tests and configuration.
 
 ## Requirements checklist
@@ -73,12 +84,12 @@ The command runs strict TypeScript checks, builds the static site in `dist/`, ru
 
 ## AI, tools and third-party resources
 
-OpenAI Codex provided substantial AI assistance with interpreting the brief, planning, UI design, generating the application and SVG illustrations, writing and running tests, debugging and preparing this README. The selected direction included React and TypeScript, a skippable first-use guide and a purchase preview. No AI service runs in the app. The participant must review and understand the implementation, make their own contributions, and accurately disclose the assistance in the submission form.
+OpenAI Codex provided substantial AI assistance with interpreting the brief, planning, UI design, generating the application, SVG illustrations, 3D jar, shaders and animation, writing and running tests, debugging and preparing this README. The selected direction included React and TypeScript, a skippable first-use guide and a purchase preview. No AI service runs in the app. The participant must review and understand the implementation, make their own contributions, and accurately disclose the assistance in the submission form.
 
 - **Brief and rules** came from the provided IAIB 2026 MoneyWise problem statement and participation terms. The example transactions are fictional.
-- **Runtime** uses React, React DOM, React Is, Motion for React, Recharts, Phosphor Icons for React, CSS, inline SVG and browser APIs including localStorage and Intl.
-- **Fonts** are Nunito and DM Sans, served locally through Fontsource Variable under the SIL Open Font License. The original sprout logo, jar and landscape use SVG. Screenshots were captured directly from the app in Chrome.
-- **Development** used Node.js, npm, Vite, the React plugin for Vite, TypeScript and type definitions for React, React DOM and Node, Prettier, Git and PowerShell. Python with python-docx and the Codex document and design guidance helped inspect the brief and plan the interface.
+- **Runtime** uses React, React DOM, React Is, Motion for React, Recharts, Three.js with WebGL 2, Phosphor Icons for React, CSS, inline SVG and browser APIs including localStorage and Intl.
+- **Fonts** are Nunito and DM Sans, served locally through Fontsource Variable under the SIL Open Font License. The original sprout logo, fallback jar and landscape use SVG. Screenshots and the animation preview were captured in Chrome using Playwright. FFmpeg encoded the preview and FFprobe checked the file.
+- **Development** used Node.js, npm, Vite, the React plugin for Vite, TypeScript and type definitions for React, React DOM, Three.js and Node, Rapier 3D Compat for offline coin placement, Prettier, Git and PowerShell. Python with python-docx and the Codex document, design, Three.js materials and animation guidance helped inspect the brief and plan the interface.
 - **Testing** uses Vitest, jsdom, React Testing Library, user-event, jest-dom, Playwright Test, Google Chrome and axe-core for Playwright. The dependency versions are recorded in `package-lock.json`. Vite generates `dist/third-party-licenses.md` with bundled dependency notices.
 
 ## Competition handoff
