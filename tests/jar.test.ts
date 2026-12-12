@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { flightPhase, levelAt, pileSize, trajectory, transition, capacity } from '../src/jar/motion'
+import { jarLevel, flightPhase, levelAt, pileSize, trajectory, transition, capacity } from '../src/jar/motion'
 import seats from '../src/jar/pile.json'
 import { progress } from '../src/finance'
 import { Quaternion, Vector3 } from 'three'
@@ -38,7 +38,7 @@ it('carries the signed money difference even when the visible level is unchanged
       expect(movement.delta).toBe(delta)
       expect(movement.flights).toBeGreaterThanOrEqual(1)
       expect(movement.duration).toBeGreaterThanOrEqual(600)
-      expect(movement.duration).toBeLessThanOrEqual(1600)
+      expect(movement.duration).toBeLessThanOrEqual(delta > 0 ? 1975 : 1580)
     }
   }
   expect(transition({ from: level(500, 1000), to: level(500, 500), celebrate: true }).flights).toBe(0)
@@ -80,4 +80,16 @@ it('keeps the baked coins inside the glass and routes both directions through th
   expect(trajectory(1, true, 0, seat).y).toBeCloseTo(seat.y)
   expect(trajectory(0, false, 0, seat).y).toBeCloseTo(seat.y)
   expect(trajectory(0.81, true, 0, seat).y).toBeGreaterThan(seat.y)
+})
+
+it('uses a ₹5,000 display scale and slows only incoming coins', () => {
+  const from = jarLevel(0),
+    to = jarLevel(250000)
+  expect(to.percent).toBe(50)
+  expect(jarLevel(-10).percent).toBe(0)
+  expect(jarLevel(600000).percent).toBe(100)
+  expect(jarLevel(250000, 1000000).percent).toBe(25)
+  const deposit = transition({ from, to, celebrate: false })
+  const withdrawal = transition({ from: to, to: from, celebrate: false })
+  expect(deposit.duration).toBe(Math.round(withdrawal.duration * 1.25))
 })

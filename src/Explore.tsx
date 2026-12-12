@@ -1,3 +1,4 @@
+import { jarLevel, defaultTarget } from './jar/motion'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { motion, useReducedMotion } from 'motion/react'
 import {
@@ -15,7 +16,7 @@ import {
   Trophy,
 } from '@phosphor-icons/react'
 import { CartesianGrid, LineChart, Line, ResponsiveContainer } from 'recharts'
-import { money, prettyDate, progress, percentage, type Ledger } from './finance'
+import { money, prettyDate, percentage, type Ledger } from './finance'
 import { AnimatedMoney, SavingsJar3D } from './jar/SavingsJar3D'
 import { timeline, detective, questions, monthData, missions, type Profile } from './discover'
 
@@ -106,7 +107,7 @@ function Machine({ ledger, today, mark, demo }: Props) {
   const row = frames[at],
     last = frames.length - 1
   const balance = row?.balance ?? 0
-  const pct = ledger.goal ? progress(balance, ledger.goal, today).percent : 0
+  const jar = jarLevel(balance, ledger.goal?.amount)
   const [day, choose] = useState('')
   useEffect(() => {
     if (at > last) set(Math.max(0, last))
@@ -145,18 +146,24 @@ function Machine({ ledger, today, mark, demo }: Props) {
           </p>
           <p>
             {ledger.goal
-              ? percentage(pct) + ' of today’s ' + money(ledger.goal.amount) + ' goal'
-              : 'No savings goal set'}
+              ? percentage(jar.percent) + ' of today’s ' + money(ledger.goal.amount) + ' goal'
+              : 'Jar capacity: ' + money(defaultTarget)}
           </p>
         </div>
-        <SavingsJar3D preview level={{ balance, percent: pct, target: ledger.goal?.amount ?? 0 }} />
+        <SavingsJar3D preview level={jar} />
       </div>
       <div className="plot" aria-label="Balance by transaction">
         <ResponsiveContainer width="100%" height={132}>
           <LineChart data={chart} margin={{ top: 12, right: 12, bottom: 12, left: 12 }}>
             <CartesianGrid stroke="rgba(20, 41, 33, 0.08)" vertical={false} />
             <Line dataKey="balance" stroke="#c8d3cb" dot={{ r: 1.5 }} isAnimationActive={false} />
-            <Line dataKey="shown" stroke="#115e46" strokeWidth={2.5} dot={{ r: 3 }} isAnimationActive={false} />
+            <Line
+              dataKey="shown"
+              stroke="#115e46"
+              strokeWidth={2.5}
+              dot={{ r: 3 }}
+              isAnimationActive={false}
+            />
           </LineChart>
         </ResponsiveContainer>
       </div>
@@ -498,7 +505,9 @@ function Rewind({ ledger, profile, today, mark, demo }: Props) {
               <p>
                 {money(m.opening)} → {money(m.closing)}
               </p>
-              <small>{ledger.goal ? 'Shown against your current target' : 'No target set'}</small>
+              <small>
+                {ledger.goal ? 'Shown against your current target' : 'Jar capacity: ' + money(defaultTarget)}
+              </small>
             </>
           )}
           {i === 5 && (
@@ -539,11 +548,7 @@ function Rewind({ ledger, profile, today, mark, demo }: Props) {
     </>
   )
   function level(balance: number) {
-    return {
-      balance,
-      target: ledger.goal?.amount ?? 0,
-      percent: ledger.goal ? progress(balance, ledger.goal, today).percent : 0,
-    }
+    return jarLevel(balance, ledger.goal?.amount)
   }
 }
 function historyDates(l: Ledger) {

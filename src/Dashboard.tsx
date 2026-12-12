@@ -100,7 +100,7 @@ export function Savings({ balance, today, goal, edit }: SavingsProps) {
         ) : (
           <div>
             <h3>No savings goal yet</h3>
-            <p>Choose a target amount and date to track your daily pace.</p>
+            <p>Your jar fills at ₹5,000. Set a goal to choose your own target.</p>
             <button className="secondary" onClick={edit}>
               <Plus />
               Set goal

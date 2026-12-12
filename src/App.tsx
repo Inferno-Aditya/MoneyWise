@@ -17,12 +17,12 @@ import {
 } from '@phosphor-icons/react'
 import { Simulator } from './Simulator'
 import './simulator.css'
-import { localDate, prettyDate, progress, totals, type Kind, type Entry, type Ledger } from './finance'
+import { localDate, prettyDate, totals, type Kind, type Entry, type Ledger } from './finance'
 import { readLedger, writeLedger } from './storage'
 import { Balance, Insights, Savings, Spending, Tour } from './Dashboard'
 import { DeleteDialog, Dialog, EntryForm, GoalForm } from './Forms'
 import { History } from './History'
-import type { Change } from './jar/motion'
+import { jarLevel, type Change } from './jar/motion'
 import { SavingsJar3D } from './jar/SavingsJar3D'
 
 type Modal =
@@ -95,8 +95,7 @@ export function App() {
   const [change, setChange] = useState<Change>()
   const { entries, goal } = ledger
   const summary = totals(entries)
-  const percent = goal ? progress(summary.balance, goal, today).percent : 0
-  const level = { balance: summary.balance, percent, target: goal?.amount ?? 0 }
+  const level = jarLevel(summary.balance, goal?.amount)
   const close = () => setModal(null)
 
   useEffect(() => {
@@ -129,14 +128,14 @@ export function App() {
     if (!demo && !initial.error)
       setWarning(writeLedger(next) ? '' : 'Storage is full or blocked. Changes may be lost on reload.')
     const nextBalance = totals(next.entries).balance
-    const celebrate = !!next.goal && nextBalance >= next.goal.amount && percent < 100
-    const nextPercent = next.goal ? progress(nextBalance, next.goal, today).percent : 0
+    const celebrate = !!next.goal && nextBalance >= next.goal.amount && (!goal || level.percent < 100)
+    const nextLevel = jarLevel(nextBalance, next.goal?.amount)
     const heroBottom = document.querySelector('.hero')?.getBoundingClientRect().bottom
     const miniJar = page === 'History' || (heroBottom !== undefined && heroBottom < 150)
-    if (nextBalance !== summary.balance || nextPercent !== percent) {
+    if (nextBalance !== summary.balance || nextLevel.target !== level.target) {
       setChange({
         from: level,
-        to: { balance: nextBalance, percent: nextPercent, target: next.goal?.amount ?? 0 },
+        to: nextLevel,
         celebrate,
       })
     } else setChange(undefined)

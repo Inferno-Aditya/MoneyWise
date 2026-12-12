@@ -1,3 +1,4 @@
+import { jarLevel } from './jar/motion'
 import { useEffect, useState } from 'react'
 import { ArrowRight, ShoppingBag, Target } from '@phosphor-icons/react'
 import { amountError, AmountField } from './Forms'
@@ -58,10 +59,7 @@ export function Simulator({ onPrice, balance, goal, today, setGoal, record }: Pr
           ))}
         </div>
         <div className="jar-preview">
-          <SavingsJar3D
-            preview
-            level={{ balance: after, percent: afterGoal?.percent ?? 0, target: goal?.amount ?? 0 }}
-          />
+          <SavingsJar3D preview level={jarLevel(after, goal?.amount)} />
           <div>
             <span>Projected balance</span>
             <AnimatedMoney className={short ? 'out' : ''} value={after} />

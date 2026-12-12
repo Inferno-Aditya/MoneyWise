@@ -166,6 +166,9 @@ test('reject invalid input and show large and negative balances', async ({ page 
 
 test('preview has no side effects, then explicitly save the purchase', async ({ page }) => {
   await entry(page, 'in', 'Gift', '1500')
+  await expect
+    .poll(async () => Number(await page.locator('main .jar').getAttribute('data-fill')))
+    .toBeCloseTo(30, 5)
   await setGoal(page, '2026-12-22')
   const saved = () => page.evaluate(() => localStorage.getItem('moneywise.v1'))
   const before = await saved()

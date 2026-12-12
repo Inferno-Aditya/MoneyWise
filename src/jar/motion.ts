@@ -6,13 +6,20 @@ export const clamp = (n: number) => Math.min(1, Math.max(0, n))
 export const smooth = (n: number) => clamp(n) ** 2 * (3 - 2 * clamp(n))
 export const mix = (a: number, b: number, t: number) => a + (b - a) * t
 
+// Money is stored in paise. The default is a display scale, never a saved goal.
+export const defaultTarget = 5000 * 100
+export function jarLevel(balance: number, target = defaultTarget): Level {
+  return { balance, target, percent: clamp(balance / target) * 100 }
+}
+
 // Never infer a transaction from a percentage. Even a full jar can receive money.
 export function transition(change: Change) {
   const { from, to } = change
   const delta = to.balance - from.balance
-  const magnitude = Math.abs(delta) / (to.target || 100000)
+  const magnitude = Math.abs(delta) / (to.target || defaultTarget)
   const intensity = Math.sqrt(clamp(magnitude))
-  const duration = delta ? 660 + Math.round(920 * intensity) : 750
+  const base = 660 + Math.round(920 * intensity)
+  const duration = delta > 0 ? Math.round(base * 1.25) : delta < 0 ? base : 750
   const flights = delta ? 1 + Math.floor(11 * intensity) : 0
   return { delta, duration, flights }
 }
