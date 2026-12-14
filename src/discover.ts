@@ -1,4 +1,4 @@
-import { history, money, percentage, totals, weekStart, type Entry, type Ledger } from './finance'
+import { history, money, percentage, totals, weekStart, validDate, type Entry, type Ledger } from './finance'
 export const offset = (d: string, n: number) =>
   new Date(Date.parse(d) + 86400000 * n).toISOString().slice(0, 10)
 export function sample(today: string): Ledger {
@@ -162,23 +162,34 @@ export const missions = [
 export type Profile = { earned: Record<string, string>; actions: string[]; introduced: boolean }
 export const fresh = (): Profile => ({ earned: {}, actions: [], introduced: false })
 export const profileKey = 'moneywise.explore.v1'
-export function readProfile(): Profile {
+export const demoProfileKey = 'moneywise.demo.explore.v1'
+export function readProfile(key = profileKey): { profile: Profile; error: string } {
   try {
-    const p = JSON.parse(localStorage.getItem(profileKey) || 'null')
+    const raw = localStorage.getItem(key)
+    if (raw === null) return { profile: fresh(), error: '' }
+    const p = JSON.parse(raw)
     if (
       p &&
+      typeof p.introduced === 'boolean' &&
       typeof p.earned === 'object' &&
       p.earned &&
       !Array.isArray(p.earned) &&
-      Object.entries(p.earned).every(([key, date]) => /^\d$/.test(key) && typeof date === 'string') &&
+      Object.entries(p.earned).every(
+        ([key, date]) => /^\d$/.test(key) && typeof date === 'string' && validDate(date),
+      ) &&
       Array.isArray(p.actions) &&
       p.actions.every((a: unknown) => typeof a === 'string')
     )
-      return p
+      return { profile: p, error: '' }
   } catch {
-    /* Ledger storage reports browser access failures. */
+    // Keep unreadable data intact until an explicit reset.
   }
-  return fresh()
+  return {
+    profile: fresh(),
+    error:
+      (key === demoProfileKey ? 'Demo' : 'My tracker') +
+      ' badge data is unavailable. New badges will only last until you reload.',
+  }
 }
 export function award(p: Profile, l: Ledger, today: string, action = '') {
   const actions = action && !p.actions.includes(action) ? [...p.actions, action] : p.actions
@@ -201,6 +212,7 @@ export function award(p: Profile, l: Ledger, today: string, action = '') {
   conditions.forEach((ok, i) => {
     if (ok && !earned[i]) earned[i] = today
   })
+  if (actions === p.actions && Object.keys(earned).length === Object.keys(p.earned).length) return p
   return { ...p, earned, actions }
 }
 export function questions(l: Ledger, today: string) {

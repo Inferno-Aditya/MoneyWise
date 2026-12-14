@@ -91,7 +91,9 @@ export function createScene(canvas: HTMLCanvasElement, context: WebGL2RenderingC
     ],
     96,
   )
+  const night = { value: 0 }
   const rearGlass = new ShaderMaterial({
+    uniforms: { night },
     defines: { REAR: 1 },
     side: BackSide,
     vertexShader: glassVertex,
@@ -99,6 +101,7 @@ export function createScene(canvas: HTMLCanvasElement, context: WebGL2RenderingC
   })
   const glass = new ShaderMaterial({
     uniforms: {
+      night,
       interior: { value: buffer.texture },
       resolution: { value: resolution },
       glint: { value: -4 },
@@ -231,6 +234,9 @@ export function createScene(canvas: HTMLCanvasElement, context: WebGL2RenderingC
 
   return {
     draw,
+    setDark(dark: boolean) {
+      night.value = dark ? 1 : 0
+    },
     resize,
     dispose() {
       for (const item of [

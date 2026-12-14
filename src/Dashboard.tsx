@@ -10,7 +10,8 @@ import {
   PencilSimple,
   Plus,
   Target,
-  TrendUp,
+  ArrowRight,
+  Scales,
 } from '@phosphor-icons/react'
 import {
   goalInsight,
@@ -20,10 +21,11 @@ import {
   progress,
   spendingInsight,
   type Goal,
+  type Category,
   type Summary,
 } from './finance'
 import { GoalArt } from './Illustrations'
-import { AnimatedMoney, SavingsJar3D } from './jar/SavingsJar3D'
+import { SavingsJar3D } from './jar/SavingsJar3D'
 import type { Change, Level } from './jar/motion'
 import { colors } from './History'
 
@@ -37,11 +39,7 @@ export function Balance({ summary, level, change }: { summary: Summary; level: L
       <SavingsJar3D level={level} change={change} />
       <div className="hero-text">
         <h2>Total balance</h2>
-        <AnimatedMoney
-          value={summary.balance}
-          change={change}
-          className={'balance' + (balance.length > 9 ? ' long' : '')}
-        />
+        <strong className={'balance' + (balance.length > 9 ? ' long' : '')}>{balance}</strong>
         <div className="flow">
           <div>
             <span className="flow-icon in">
@@ -67,8 +65,14 @@ export function Balance({ summary, level, change }: { summary: Summary; level: L
 
 export { Tour } from './Tour'
 
-type SavingsProps = { balance: number; today: string; goal: Goal | null; edit: () => void }
-export function Savings({ balance, today, goal, edit }: SavingsProps) {
+type SavingsProps = {
+  balance: number
+  today: string
+  goal: Goal | null
+  edit: () => void
+  preview: () => void
+}
+export function Savings({ balance, today, goal, edit, preview }: SavingsProps) {
   const reduce = useReducedMotion()
   const status = goal && progress(balance, goal, today)
   return (
@@ -99,8 +103,8 @@ export function Savings({ balance, today, goal, edit }: SavingsProps) {
           </div>
         ) : (
           <div>
-            <h3>No savings goal yet</h3>
-            <p>Your jar fills at ₹5,000. Set a goal to choose your own target.</p>
+            <h3>What are you saving for?</h3>
+            <p>Choose a target and date to see your daily amount. Until then the jar uses a ₹5,000 scale.</p>
             <button className="secondary" onClick={edit}>
               <Plus />
               Set goal
@@ -120,12 +124,22 @@ export function Savings({ balance, today, goal, edit }: SavingsProps) {
             <motion.div
               initial={false}
               animate={{ scaleX: status.percent / 100 }}
-              transition={{ duration: reduce ? 0 : 0.48 }}
+              transition={{ duration: reduce ? 0 : 0.24 }}
             />
           </div>
           <div className="row progress">
-            <span>{status.remaining ? money(status.remaining) + ' to go' : 'Goal reached!'}</span>
+            <span>{status.remaining ? money(status.remaining) + ' to go' : 'Target covered'}</span>
             <b>{percentage(status.percent)}</b>
+          </div>
+          <div className="card-foot">
+            <p className="insight" aria-live="polite">
+              <Flag />
+              {goalInsight(balance, goal, today)}
+            </p>
+            <button className="link" onClick={preview}>
+              <Scales />
+              Try a purchase <ArrowRight />
+            </button>
           </div>
         </>
       )}
@@ -133,34 +147,24 @@ export function Savings({ balance, today, goal, edit }: SavingsProps) {
   )
 }
 
-export function Insights({ summary, goal, today }: { summary: Summary; goal: Goal | null; today: string }) {
-  return (
-    <section className="panel insights">
-      <h2>
-        <TrendUp />
-        Insights
-      </h2>
-      <div aria-live="polite">
-        <p>
-          <span>
-            <Flag />
-          </span>
-          {goalInsight(summary.balance, goal, today)}
-        </p>
-        <p>
-          <span>
-            <Lightbulb />
-          </span>
-          {spendingInsight(summary)}
-        </p>
-      </div>
-    </section>
-  )
-}
-
-export function Spending({ summary: { spent, spending } }: { summary: Summary }) {
-  const [focus, setFocus] = useState('')
-  const active = spending.find((s) => s.category === focus)
+export function Spending({
+  summary,
+  view,
+  add,
+}: {
+  summary: Summary
+  view: (c: Category) => void
+  add: () => void
+}) {
+  const { spent, spending } = summary
+  const [selected, select] = useState('')
+  const [hovered, hover] = useState('')
+  const active = spending.find((s) => s.category === selected)
+  const shown = active ?? spending.find((s) => s.category === hovered)
+  function choose(name: string) {
+    hover('')
+    select(selected === name ? '' : name)
+  }
   const data = spending.map((s) => ({ ...s, fill: colors[s.category] }))
   return (
     <section className="panel spending">
@@ -174,12 +178,12 @@ export function Spending({ summary: { spent, spending } }: { summary: Summary })
         <div className={'ring' + (!spent ? ' no-spend' : '')}>
           {!!spent && (
             <Suspense fallback={null}>
-              <Donut data={data} choose={setFocus} />
+              <Donut data={data} choose={choose} hover={hover} />
             </Suspense>
           )}
           <div className="ring-text">
-            <span>{active?.category ?? 'Total spent'}</span>
-            <b>{money(active?.amount ?? spent)}</b>
+            <span>{shown?.category ?? 'Total spent'}</span>
+            <b>{money(shown?.amount ?? spent)}</b>
           </div>
         </div>
         {spent ? (
@@ -187,8 +191,8 @@ export function Spending({ summary: { spent, spending } }: { summary: Summary })
             {data.map((s) => (
               <button
                 key={s.category}
-                onClick={() => setFocus(focus === s.category ? '' : s.category)}
-                aria-pressed={focus === s.category}
+                onClick={() => choose(s.category)}
+                aria-pressed={active?.category === s.category}
               >
                 <i style={{ background: s.fill }} />
                 <span>{s.category}</span>
@@ -199,10 +203,35 @@ export function Spending({ summary: { spent, spending } }: { summary: Summary })
         ) : (
           <div>
             <h3>No spending yet</h3>
-            <p>Add a money out entry to see where your pocket money goes.</p>
+            <p>Log a purchase to see your spending by category.</p>
+            <button className="link" onClick={add}>
+              <Plus />
+              Add an expense
+            </button>
           </div>
         )}
       </div>
+      {!!spent && (
+        <div className="card-foot">
+          <p className="insight" aria-live="polite">
+            <Lightbulb />
+            {spendingInsight(summary)}
+          </p>
+          {active ? (
+            <div className="row selection">
+              <span aria-live="polite">
+                {active.category} · {money(active.amount)} ({percentage(active.share)}) · {active.count}{' '}
+                {active.count === 1 ? 'entry' : 'entries'}
+              </span>
+              <button className="link" onClick={() => view(active.category)}>
+                View transactions <ArrowRight />
+              </button>
+            </div>
+          ) : (
+            <p className="fine">Select a category to see its transactions.</p>
+          )}
+        </div>
+      )}
     </section>
   )
 }

@@ -13,6 +13,7 @@ varying vec3 n, p;
 uniform sampler2D interior;
 uniform vec2 resolution;
 uniform float glint;
+uniform float night;
 
 float strip(float x,float centre,float width,float blur){
   return 1.-smoothstep(width,width+blur,abs(x-centre));
@@ -41,9 +42,12 @@ void main(){
   float flags=side*(strip(angle,2.47,.044,.11)+.72*strip(angle,-2.28,.07,.14));
   float thickness=clamp(.06 + .74*edge +.56*flags +.14*rim +.19*base +.27*abs(N.y),0.,.94);
   vec3 tint=mix(vec3(.77,1.,.96),vec3(.075,.34,.30),clamp(edge*2.+.78*flags+base*.44+rim*.33,0.,1.));
+  // Cooler rim lighting keeps the glass visible against the moonlit valley.
+  tint=mix(tint,mix(vec3(.20,.39,.44),vec3(.53,.88,.88),edge),night);
+  vec3 reflectionLight=mix(vec3(1.),vec3(.72,.95,1.),night);
   vec4 light=vec4(tint*thickness,thickness);
   #ifdef REAR
-    light=mix(light,vec4(.97,1.,.99,1.),highlight*.7);
+    light=mix(light,vec4(reflectionLight,1.),highlight*(.7-.23*night));
     gl_FragColor=light*.83;
   #else
     // A ray through the air/glass boundary bends the interior image more at grazing angles.
@@ -53,7 +57,7 @@ void main(){
     vec4 inside=texture2D(interior,uv+bend);
     float reflection=clamp(highlight*.95+.08*rim,0.,1.);
     vec4 glass=light+inside*(1.-light.a);
-    glass=mix(glass,vec4(1.),reflection);
+    glass=mix(glass,vec4(reflectionLight,1.),reflection*(1.-.19*night));
     float wave=strip(x-.28*h,glint,.035,.28);
     gl_FragColor=mix(glass,vec4(1.,.91,.41,1.),.72*wave);
   #endif

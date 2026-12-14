@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react'
 import { ArrowRight, ShoppingBag, Target } from '@phosphor-icons/react'
 import { amountError, AmountField } from './Forms'
 import { money, parseAmount, percentage, progress, type Goal } from './finance'
-import { AnimatedMoney, SavingsJar3D } from './jar/SavingsJar3D'
+import { SavingsJar3D } from './jar/SavingsJar3D'
 
 type Props = {
   onPrice?: (n: number) => void
@@ -17,6 +17,27 @@ type Props = {
 function dailyText(value: ReturnType<typeof progress>) {
   if (value.daily !== null) return money(value.daily)
   return value.days < 0 ? 'Past due' : 'Due today'
+}
+
+type Progress = ReturnType<typeof progress>
+function impact(before: Progress, after: Progress, name: string) {
+  if (!after.remaining) return 'Your balance would still cover ' + name + '.'
+  if (after.daily === null || before.daily === null) {
+    return (
+      (after.days < 0 ? 'The target date has passed. ' : 'Your goal is due today. ') +
+      'You’d be ' +
+      money(after.remaining) +
+      ' short.'
+    )
+  }
+  const difference = after.daily - before.daily
+  if (!difference) return 'Your daily target would stay at ' + money(after.daily) + '.'
+  return (
+    <>
+      Your daily savings target would increase by <b>{money(difference)}</b> for{' '}
+      {after.days === 1 ? 'the next day' : 'the next ' + after.days + ' days'}.
+    </>
+  )
 }
 
 // All projections derive from the current ledger. Only the entry form can save a purchase.
@@ -39,7 +60,7 @@ export function Simulator({ onPrice, balance, goal, today, setGoal, record }: Pr
           <ShoppingBag />
           Try a purchase
         </h2>
-        <p>See what changes before you spend. Nothing is saved until you confirm an entry.</p>
+        <p>Try a price. Your entries stay the same until you save a purchase.</p>
         <AmountField
           label="Purchase price"
           value={raw}
@@ -60,9 +81,24 @@ export function Simulator({ onPrice, balance, goal, today, setGoal, record }: Pr
         </div>
         <div className="jar-preview">
           <SavingsJar3D preview level={jarLevel(after, goal?.amount)} />
-          <div>
+          <div className="projection" aria-live="polite" aria-atomic="true">
             <span>Projected balance</span>
-            <AnimatedMoney className={short ? 'out' : ''} value={after} />
+            <strong className={short ? 'out' : ''}>{money(after)}</strong>
+            {!!short && <p className="out">{money(-after)} below zero.</p>}
+            {goal && beforeGoal && afterGoal ? (
+              <p className="impact">
+                {cost
+                  ? impact(beforeGoal, afterGoal, goal.name)
+                  : 'Enter a price to see the effect on ' + goal.name + '.'}
+              </p>
+            ) : (
+              <>
+                <p>Set a goal to see how your daily savings would change.</p>
+                <button className="link" onClick={setGoal}>
+                  Set goal <ArrowRight />
+                </button>
+              </>
+            )}
           </div>
         </div>
       </section>
@@ -71,7 +107,7 @@ export function Simulator({ onPrice, balance, goal, today, setGoal, record }: Pr
           <Target />
           Purchase impact
         </h2>
-        <div aria-live="polite">
+        <div>
           <table>
             <thead>
               <tr>
@@ -84,7 +120,7 @@ export function Simulator({ onPrice, balance, goal, today, setGoal, record }: Pr
               <tr>
                 <th scope="row">Balance</th>
                 <td>{money(balance)}</td>
-                <td>{money(after)}</td>
+                <td className={short ? 'out' : ''}>{money(after)}</td>
               </tr>
               {beforeGoal && afterGoal && (
                 <>
@@ -107,21 +143,9 @@ export function Simulator({ onPrice, balance, goal, today, setGoal, record }: Pr
               )}
             </tbody>
           </table>
-          {!!short && <p className="shortfall">Your balance would be {money(-after)} below zero.</p>}
-          {!goal ? (
+          {goal && afterGoal && !!cost && afterGoal.remaining > 0 && (
             <p>
-              Set a savings goal to compare progress and daily savings.{' '}
-              <button className="link" onClick={setGoal}>
-                Set goal <ArrowRight />
-              </button>
-            </p>
-          ) : (
-            <p>
-              {!cost
-                ? 'Enter a price to preview your progress towards ' + goal.name + '.'
-                : !afterGoal?.remaining
-                  ? 'Your balance would still cover ' + goal.name + '.'
-                  : 'You’d have ' + money(afterGoal.remaining) + ' left to save for ' + goal.name + '.'}
+              You’d have {money(afterGoal.remaining)} left to save for {goal.name}.
             </p>
           )}
         </div>

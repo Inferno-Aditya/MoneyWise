@@ -7,52 +7,17 @@ import './jar.css'
 
 type Scene = ReturnType<typeof createScene>
 
-// Output values are animated independently of the ledger. Assistive technology gets only the final value.
-export function AnimatedMoney({
-  value,
-  change,
-  className,
-}: {
-  value: number
-  change?: Change
-  className: string
-}) {
-  const reduce = useReducedMotion()
-  const element = useRef<HTMLElement>(null)
-  const current = useRef(change?.from.balance ?? value)
-  useLayoutEffect(() => {
-    const from = current.current
-    const duration = change ? transition(change).duration : 740
-    const start = performance.now()
-    let id = 0
-    function tick() {
-      const t = reduce || from === value ? 1 : clamp((performance.now() - start) / duration)
-      const unit = t === 1 || value % 100 || from % 100 ? 1 : 100
-      current.current = Math.round(mix(from, value, 1 - (1 - t) ** 3) / unit) * unit
-      if (element.current) element.current.textContent = money(current.current)
-      if (t < 1) id = requestAnimationFrame(tick)
-    }
-    tick()
-    return () => cancelAnimationFrame(id)
-  }, [value, reduce, change])
-  return (
-    <strong ref={element} aria-label={money(value)} className={className}>
-      {money(value)}
-    </strong>
-  )
-}
-
 function GlassFallback() {
   const id = useId()
   return (
     <svg className="jar-flat" viewBox="0 0 260 300" aria-hidden="true">
       <defs>
         <linearGradient id={id} x1="0" x2="1" y1="0" y2="0">
-          <stop stopColor="#326f64" stopOpacity=".6" />
-          <stop offset=".1" stopColor="white" stopOpacity=".9" />
-          <stop offset=".36" stopColor="#ebffff" stopOpacity=".25" />
-          <stop offset=".85" stopColor="white" stopOpacity=".42" />
-          <stop offset="1" stopColor="#246652" stopOpacity=".66" />
+          <stop stopColor="var(--glass-edge)" stopOpacity=".6" />
+          <stop offset=".1" stopColor="var(--glass-light)" stopOpacity=".9" />
+          <stop offset=".36" stopColor="var(--glass-fill)" stopOpacity=".25" />
+          <stop offset=".85" stopColor="var(--glass-light)" stopOpacity=".42" />
+          <stop offset="1" stopColor="var(--glass-shadow)" stopOpacity=".66" />
         </linearGradient>
         <clipPath id={id + '-wall'}>
           <rect x="47" y="82" width="166" height="166" rx="14" />
@@ -63,8 +28,8 @@ function GlassFallback() {
             [52, 20, -18],
           ].map(([x, y, a]) => (
             <g key={x} transform={`translate(${x} ${y}) rotate(${a})`}>
-              <ellipse rx="17" ry="12" fill="#ffc83c" stroke="#b76a0d" strokeWidth="2" />
-              <text y="6" textAnchor="middle" fontSize="17" fill="#99500a">
+              <ellipse rx="17" ry="12" fill="var(--coin)" stroke="var(--coin-edge)" strokeWidth="2" />
+              <text y="6" textAnchor="middle" fontSize="17" fill="var(--coin-text)">
                 ₹
               </text>
             </g>
@@ -74,24 +39,32 @@ function GlassFallback() {
       <path
         d="M65 51V74Q40 85 40 114V232Q40 262 70 262H190Q220 262 220 232V114Q220 85 195 74V51Z"
         fill={'url(#' + id + ')'}
-        stroke="#639f91"
+        stroke="var(--glass-rim)"
         strokeWidth="3"
       />
-      <ellipse cx="130" cy="52" rx="69" ry="13" stroke="white" strokeWidth="7" fill="#79b8a69c" />
+      <ellipse
+        cx="130"
+        cy="52"
+        rx="69"
+        ry="13"
+        stroke="var(--glass-light)"
+        strokeWidth="7"
+        fill="var(--glass-lip)"
+      />
       <g clipPath={'url(#' + id + '-wall)'}>
         <rect className="jar-fill" x="46" y="80" width="168" height="170" fill={'url(#' + id + '-gold)'} />
       </g>
       <path
         d="M59 195V119Q59 99 76 95"
         fill="none"
-        stroke="white"
+        stroke="var(--glass-light)"
         strokeOpacity=".71"
         strokeWidth="11"
         strokeLinecap="round"
       />
       <g className="jar-drop">
-        <circle cx="130" cy="29" r="18" fill="#fcc348" stroke="#b36a0b" strokeWidth="3" />
-        <text x="130" y="37" fontSize="23" textAnchor="middle" fill="#a2560b">
+        <circle cx="130" cy="29" r="18" fill="var(--coin)" stroke="var(--coin-edge)" strokeWidth="3" />
+        <text x="130" y="37" fontSize="23" textAnchor="middle" fill="var(--coin-text)">
           ₹
         </text>
       </g>
@@ -142,6 +115,13 @@ export function SavingsJar3D({
     }
     if (typeof WebGL2RenderingContext === 'undefined' || typeof ResizeObserver === 'undefined') return
     const observer = new ResizeObserver(resize)
+    // Refresh the settled frame without restarting coin flights or rebuilding the scene.
+    function updateTheme() {
+      engine.current?.setDark(document.documentElement.dataset.theme === 'dark')
+      engine.current?.draw(current.current)
+    }
+    const themeObserver = new MutationObserver(updateTheme)
+    themeObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] })
     el.addEventListener('webglcontextlost', fallback)
     import('./scene')
       .then(({ createScene }) => {
@@ -149,6 +129,7 @@ export function SavingsJar3D({
         const gl = el.getContext('webgl2', { alpha: true, antialias: true })
         if (!gl) return
         engine.current = createScene(el, gl)
+        updateTheme()
         resize()
         observer.observe(div)
         div.dataset.renderer = 'webgl'
@@ -157,6 +138,7 @@ export function SavingsJar3D({
     return () => {
       gone = true
       observer.disconnect()
+      themeObserver.disconnect()
       el.removeEventListener('webglcontextlost', fallback)
       fallback()
     }

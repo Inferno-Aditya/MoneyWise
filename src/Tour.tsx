@@ -1,27 +1,30 @@
 import { useLayoutEffect, useRef } from 'react'
 import { createPortal } from 'react-dom'
 const steps = [
-  ['.hero-text h2', 'Meet your balance', 'Money in minus money out gives you the amount available.'],
-  ['.quick', 'Money in or money out', 'Log pocket money or an expense with a date, amount and category.'],
-  ['.hero .jar', 'Watch your jar', 'Coins move in and out as your balance changes against your target.'],
-  ['.savings', 'Give your savings a goal', 'Choose an amount and a date for something on your wishlist.'],
-  ['.spending', 'Follow the money', 'Select a category to find its share of your spending.'],
-  ['.insights', 'Read your insights', 'See your daily savings gap and biggest spending category.'],
-  ['nav button:nth-child(2)', 'Find any entry', 'Search, filter, edit or remove entries in History.'],
+  [
+    '.hero-text h2',
+    'Your balance',
+    'Receive ₹500 and spend ₹60 on snacks. Your balance is ₹440, and the coins show how much you have.',
+  ],
+  [
+    '.quick',
+    'Record an entry',
+    'Choose Money in for pocket money or Money out for a purchase. Correct entries in History.',
+  ],
+  [
+    '.savings h2',
+    'Set a goal',
+    'For ₹2,000 headphones, a ₹1,500 balance leaves ₹500. With 10 days left, that’s ₹50 a day.',
+  ],
+  [
+    '.spending h2',
+    'Where did it go?',
+    'Select a category like Snacks to see its share of spending. View transactions opens the entries behind it.',
+  ],
   [
     'nav button:nth-child(3)',
-    'Try before you spend',
-    'Compare your balance before and after a pretend purchase.',
-  ],
-  [
-    'nav button:nth-child(4)',
-    'Explore your story',
-    'Replay your timeline, investigate spending, earn badges and rewind a month.',
-  ],
-  [
-    '',
-    'Ready to explore?',
-    'Try two months of fictional entries, or continue with your own tracker. You can switch in Help.',
+    'Try a purchase',
+    'Preview a ₹300 purchase to see how your goal changes. Only Save entry records it.',
   ],
 ]
 export function Tour({
@@ -78,11 +81,12 @@ export function Tour({
       })
     }
     if (target && !target.closest('nav,header')) {
+      const top = (document.querySelector('header')?.getBoundingClientRect().bottom ?? 64) + 18
       const r = target.getBoundingClientRect()
-      if (r.top < 75 || r.bottom > innerHeight - card.offsetHeight - 30) window.scrollBy(0, r.top - 84)
+      if (r.top < top || r.bottom > innerHeight - card.offsetHeight - 30) window.scrollBy(0, r.top - top)
     }
     position()
-    if (demo) card.focus({ preventScroll: true })
+    card.focus({ preventScroll: true })
     const observer = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(position) : null
     if (target) observer?.observe(target)
     observer?.observe(card)
@@ -95,15 +99,29 @@ export function Tour({
     }
   }, [step, selector])
   return createPortal(
-    <div className={'guide-layer' + (end ? ' last' : '')}>
+    <div className="guide-layer">
       <div ref={ring} className="spot" aria-hidden="true" />
       <div
         ref={box}
         tabIndex={-1}
         className="bubble"
-        role="complementary"
+        role="dialog"
+        aria-modal="true"
         aria-label="Quick tour"
         onKeyDown={(e) => {
+          if (e.key === 'Tab') {
+            const items = e.currentTarget.querySelectorAll('button')
+            const first = items[0],
+              last = items[items.length - 1]
+            if (e.shiftKey && (e.target === first || e.target === e.currentTarget)) {
+              e.preventDefault()
+              last.focus()
+            }
+            if (!e.shiftKey && e.target === last) {
+              e.preventDefault()
+              first.focus()
+            }
+          }
           if (e.key === 'Escape') finish()
           if (e.key === 'ArrowLeft' && step > 0) go(step - 1)
           if (e.key === 'ArrowRight' && !end) go(step + 1)
@@ -133,7 +151,7 @@ export function Tour({
             {end ? 'Finish' : 'Next'}
           </button>
         </div>
-        {end && (
+        {end && demo && (
           <button className="secondary" onClick={demo}>
             Try demo
           </button>

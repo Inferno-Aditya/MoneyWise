@@ -17,7 +17,7 @@ import {
 } from '@phosphor-icons/react'
 import { CartesianGrid, LineChart, Line, ResponsiveContainer } from 'recharts'
 import { money, prettyDate, percentage, type Ledger } from './finance'
-import { AnimatedMoney, SavingsJar3D } from './jar/SavingsJar3D'
+import { SavingsJar3D } from './jar/SavingsJar3D'
 import { timeline, detective, questions, monthData, missions, type Profile } from './discover'
 
 type Props = { ledger: Ledger; today: string; profile: Profile; mark: (s: string) => void; demo?: () => void }
@@ -28,8 +28,11 @@ const tools = [
   ['Monthly Rewind', 'Review a month of activity and export a summary.'],
 ]
 const icons = [ClockCounterClockwise, MagnifyingGlass, Medal, FilmSlate]
-export default function Explore(props: Props) {
-  const [index, open] = useState(-1)
+export default function Explore({
+  index,
+  open,
+  ...props
+}: Props & { index: number; open: (index: number) => void }) {
   useEffect(() => {
     window.scrollTo(0, 0)
   }, [index])
@@ -43,11 +46,6 @@ export default function Explore(props: Props) {
       ) : (
         <div className="row">
           <h2>Tools and recaps</h2>
-          {props.demo && (
-            <button className="secondary" onClick={props.demo}>
-              Try demo
-            </button>
-          )}
         </div>
       )}
       <motion.div
@@ -152,16 +150,21 @@ function Machine({ ledger, today, mark, demo }: Props) {
         </div>
         <SavingsJar3D preview level={jar} />
       </div>
-      <div className="plot" aria-label="Balance by transaction">
+      <div className="plot" role="group" aria-label="Balance by transaction">
         <ResponsiveContainer width="100%" height={132}>
           <LineChart data={chart} margin={{ top: 12, right: 12, bottom: 12, left: 12 }}>
-            <CartesianGrid stroke="rgba(20, 41, 33, 0.08)" vertical={false} />
-            <Line dataKey="balance" stroke="#c8d3cb" dot={{ r: 1.5 }} isAnimationActive={false} />
+            <CartesianGrid stroke="var(--line)" vertical={false} />
+            <Line
+              dataKey="balance"
+              stroke="var(--chart-guide)"
+              dot={{ r: 1.5, fill: 'var(--chart-guide)' }}
+              isAnimationActive={false}
+            />
             <Line
               dataKey="shown"
-              stroke="#115e46"
+              stroke="var(--green)"
               strokeWidth={2.5}
-              dot={{ r: 3 }}
+              dot={{ r: 3, fill: 'var(--surface)' }}
               isAnimationActive={false}
             />
           </LineChart>
@@ -284,7 +287,7 @@ const badges = [
   Lightbulb,
   FilmSlate,
 ]
-function Missions({ profile, mark, ledger, today }: Props) {
+function Missions({ profile, mark, ledger, today, demo }: Props) {
   const quiz = questions(ledger, today)
   const [index, select] = useState(0),
     [answer, set] = useState('')
@@ -343,7 +346,7 @@ function Missions({ profile, mark, ledger, today }: Props) {
           </button>
         </>
       ) : (
-        <p>Record your first entry to start a quiz.</p>
+        <Empty demo={demo} />
       )}
     </>
   )
@@ -356,20 +359,24 @@ async function download(lines: string[]) {
   logo.src = './sprout.webp'
   await logo.decode().catch(() => {})
   const pen = canvas.getContext('2d')!
-  pen.fillStyle = '#142921'
+  const palette = getComputedStyle(document.documentElement)
+  const color = (name: string) => palette.getPropertyValue('--' + name).trim()
+  pen.fillStyle = color('export-border')
   pen.fillRect(0, 0, 1080, 1200)
-  pen.fillStyle = '#fdfbf7'
+  pen.fillStyle = color('surface')
   pen.beginPath()
   pen.roundRect(48, 48, 984, 1104, 32)
   pen.fill()
-  pen.fillStyle = '#115e46'
+  pen.fillStyle = color('green')
   pen.font = '600 48px sans-serif'
   pen.fillText('MoneyWise  ·  Rewind', 110, 168)
   if (logo.naturalWidth) pen.drawImage(logo, 845, 90, 105, 105)
+  pen.fillStyle = color('ink')
   lines.forEach((line, i) => {
     pen.font = i ? 'bold 45px sans-serif' : 'bold 70px sans-serif'
     pen.fillText(line, 110, 318 + i * 116, 860)
   })
+  pen.fillStyle = color('muted')
   pen.font = '32px sans-serif'
   pen.fillText('Fictional data · Educational demo', 110, 1080)
   const a = document.createElement('a')
@@ -466,15 +473,7 @@ function Rewind({ ledger, profile, today, mark, demo }: Props) {
           )}
           {i === 1 && (
             <>
-              <AnimatedMoney
-                className="big"
-                value={m.received}
-                change={{
-                  from: { balance: 0, percent: 0, target: 0 },
-                  to: { balance: m.received, percent: 0, target: 0 },
-                  celebrate: false,
-                }}
-              />
+              <strong className="big">{money(m.received)}</strong>
               <p>{m.rows.filter((r) => r.kind === 'in').length} incoming entries recorded</p>
             </>
           )}

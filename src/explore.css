@@ -1,47 +1,3 @@
-.demo-bar {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 12px;
-  flex-wrap: wrap;
-  background: var(--brass-bg);
-  border: 1px solid rgba(154, 101, 13, 0.2);
-  border-radius: 12px;
-  padding: 8px 16px;
-  margin-top: 16px;
-  font-size: 13px;
-  color: var(--ink-2);
-}
-
-.demo-bar b {
-  color: var(--brass);
-  font-weight: 600;
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.demo-bar b::before {
-  content: '';
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--brass-dot);
-}
-
-.demo-bar button {
-  color: var(--ink);
-  text-decoration: underline;
-  text-underline-offset: 3px;
-  min-height: 32px;
-  padding: 4px 8px;
-  font-weight: 500;
-}
-
-.demo-bar button:hover {
-  background: rgba(20, 41, 33, 0.06);
-}
-
 .explore {
   overflow-wrap: anywhere;
 }
@@ -76,9 +32,11 @@
     border-color 0.15s var(--ease);
 }
 
-.tile:hover {
-  background: #faf7f0;
-  border-color: var(--line-strong);
+@media (hover: hover) and (pointer: fine) {
+  .tile:hover {
+    background: var(--hover);
+    border-color: var(--line-strong);
+  }
 }
 
 .tile h3 {
@@ -98,9 +56,11 @@
   transition: transform 0.15s var(--ease);
 }
 
-.tile:hover > svg {
-  transform: translateX(2px);
-  color: var(--green);
+@media (hover: hover) and (pointer: fine) {
+  .tile:hover > svg {
+    transform: translateX(2px);
+    color: var(--green);
+  }
 }
 
 .art {
@@ -109,7 +69,7 @@
   border-radius: 10px;
   background: var(--mint);
   color: var(--green);
-  border: 1px solid rgba(17, 94, 70, 0.12);
+  border: 1px solid color-mix(in srgb, var(--green) 20%, transparent);
   display: grid;
   place-items: center;
 }
@@ -289,7 +249,7 @@
 
 .badges .won {
   background: var(--mint);
-  border-color: rgba(17, 94, 70, 0.22);
+  border-color: color-mix(in srgb, var(--green) 20%, transparent);
 }
 
 .badges .won svg {
@@ -340,7 +300,8 @@
 .guide-layer {
   position: fixed;
   inset: 0;
-  pointer-events: none;
+  pointer-events: auto;
+  touch-action: pan-y;
   z-index: 12;
 }
 
@@ -348,21 +309,7 @@
   position: fixed;
   border-radius: 12px;
   border: 2px solid var(--brass-dot);
-  box-shadow: 0 0 0 100vmax rgba(20, 41, 33, 0.45);
-  transition:
-    top 0.24s var(--ease),
-    left 0.24s var(--ease),
-    width 0.24s var(--ease),
-    height 0.24s var(--ease),
-    opacity 0.18s var(--ease);
-}
-
-.last {
-  background: rgba(20, 41, 33, 0.45);
-}
-
-.last .spot {
-  display: none;
+  box-shadow: 0 0 0 100vmax var(--veil);
 }
 
 .bubble {
@@ -376,10 +323,23 @@
   pointer-events: auto;
   padding: 16px 20px;
   outline: none;
-  transition:
-    top 0.24s var(--ease),
-    left 0.24s var(--ease),
-    opacity 0.18s var(--ease);
+  overscroll-behavior: contain;
+}
+
+@media (max-height: 420px) {
+  .bubble {
+    overflow-y: auto;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .guide-layer {
+    animation: tour-in 150ms var(--ease);
+  }
+}
+@keyframes tour-in {
+  from {
+    opacity: 0;
+  }
 }
 
 .bubble .row {
@@ -428,39 +388,9 @@
   transform: translateX(-50%) rotate(225deg);
 }
 
-.last .bubble:before {
-  display: none;
+body:has(.guide-layer) {
+  overflow: hidden;
 }
-
-.award {
-  position: fixed;
-  top: 12px;
-  left: 50%;
-  transform: translateX(-50%);
-  background: var(--surface);
-  color: var(--ink);
-  border: 1px solid rgba(154, 101, 13, 0.28);
-  z-index: 11;
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 13px;
-  font-weight: 600;
-  box-shadow: 0 8px 24px rgba(20, 41, 33, 0.12);
-  padding: 8px 16px;
-  border-radius: 10px;
-  animation: appear 0.24s var(--ease);
-  pointer-events: none;
-  width: max-content;
-  max-width: 94vw;
-}
-
-.award svg {
-  width: 16px;
-  height: 16px;
-  color: var(--brass);
-}
-
 .story > div {
   position: relative;
 }
@@ -472,11 +402,6 @@
 }
 
 @media (max-width: 760px) {
-  .demo-bar {
-    font-size: 12px;
-    gap: 8px;
-    padding: 8px 12px;
-  }
   .tiles {
     grid-template-columns: 1fr;
     gap: 12px;

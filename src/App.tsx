@@ -1,8 +1,11 @@
 import './explore.css'
-import { missions, sample, award, fresh, profileKey, readProfile } from './discover'
+import { missions, sample, award, fresh, profileKey, demoProfileKey, readProfile } from './discover'
 import { useRef, lazy, Suspense, useEffect, useState } from 'react'
 import {
   CalendarBlank,
+  ArrowCounterClockwise,
+  Wallet,
+  Sparkle,
   ClockCounterClockwise,
   House,
   ArrowDownLeft,
@@ -17,9 +20,20 @@ import {
 } from '@phosphor-icons/react'
 import { Simulator } from './Simulator'
 import './simulator.css'
-import { localDate, prettyDate, totals, type Kind, type Entry, type Ledger } from './finance'
-import { readLedger, writeLedger } from './storage'
-import { Balance, Insights, Savings, Spending, Tour } from './Dashboard'
+import {
+  blankFilters,
+  localDate,
+  prettyDate,
+  recentExpenses,
+  totals,
+  type Filters,
+  type Kind,
+  type Entry,
+  type Ledger,
+} from './finance'
+import { demoKey, storageKey, readLedger, writeLedger } from './storage'
+import { Appearance, useAppearance } from './Appearance'
+import { Balance, Savings, Spending, Tour } from './Dashboard'
 import { DeleteDialog, Dialog, EntryForm, GoalForm } from './Forms'
 import { History } from './History'
 import { jarLevel, type Change } from './jar/motion'
@@ -28,70 +42,107 @@ import { SavingsJar3D } from './jar/SavingsJar3D'
 type Modal =
   | { type: 'entry'; kind?: Kind; entry?: Entry; purchase?: string }
   | { type: 'delete'; entry: Entry }
-  | { type: 'goal' | 'help' }
+  | { type: 'goal' | 'help' | 'reset' }
 const Explore = lazy(() => import('./Explore'))
 const pages = { Overview: House, History: ClockCounterClockwise, 'What if': Scales, Explore: Compass }
 type Page = keyof typeof pages
 
 export function App() {
-  const [initial] = useState(readLedger)
-  const [saved, setSaved] = useState(initial.ledger)
-  const [demo, setDemo] = useState<Ledger | null>(null)
-  const ledger = demo ?? saved
-  const [profile, setProfile] = useState(readProfile)
-  const [practice, setPractice] = useState(fresh)
+  const appearance = useAppearance()
+  const [today, setToday] = useState(() => localDate())
+  const [initial] = useState(() => {
+    const tracker = readLedger()
+    const example = readLedger(demoKey, sample(today))
+    const personal = readProfile()
+    const practice = readProfile(demoProfileKey)
+    return { tracker, example, personal, practice }
+  })
+  const [saved, setSaved] = useState(initial.tracker.ledger)
+  const [example, setExample] = useState(initial.example.ledger)
+  const [demo, setDemo] = useState(() => !saved.entries.length && !saved.goal)
+  const [profile, setProfile] = useState(initial.personal.profile)
+  const [practice, setPractice] = useState(() => award(initial.practice.profile, example, today))
+  const [demoError, setDemoError] = useState(initial.example.error)
+  const [badgeError, setBadgeError] = useState(initial.practice.error)
+  const ledger = demo ? example : saved
   const active = demo ? practice : profile
   const [version, restart] = useState(0)
   const prior = useRef(active)
-  const [badge, showBadge] = useState('')
+  const [activity, setActivity] = useState(-1)
+  const [historyFilters, setHistoryFilters] = useState(blankFilters)
   useEffect(() => {
     const earned = Object.keys(active.earned).filter((k) => !prior.current.earned[k])
     prior.current = active
-    if (earned.length) showBadge(earned.map((k) => missions[+k][0]).join(' · '))
-  }, [active])
-  useEffect(() => {
-    if (badge) {
-      const t = setTimeout(() => showBadge(''), 2600)
-      return () => clearTimeout(t)
+    if (earned.length) {
+      const badge = earned.map((k) => missions[+k][0]).join(' · ')
+      setNotice((previous) => ({ ...previous, badge }))
     }
-  }, [badge])
+  }, [active])
   function mark(action: string) {
     const update = demo ? setPractice : setProfile
     update((p) => award(p, ledger, today, action))
   }
+  // Each profile writes only after an actual change. Opening Demo never touches My tracker.
+  const lastProfile = useRef(profile)
+  const lastPractice = useRef<typeof practice | null>(practice)
   useEffect(() => {
+    const previous = demo ? lastPractice : lastProfile
+    if (previous.current === active || (demo ? badgeError : initial.personal.error)) return
     try {
-      localStorage.setItem(profileKey, JSON.stringify(profile))
+      localStorage.setItem(demo ? demoProfileKey : profileKey, JSON.stringify(active))
+      previous.current = active
     } catch {
       setWarning('Badge progress could not be saved.')
     }
-  }, [profile])
+  }, [active, demo, badgeError, initial, example])
   useEffect(() => {
     mark('')
   }, [ledger])
-  function dismiss() {
-    setProfile((p) => ({ ...p, introduced: true }))
-  }
   function switchDemo(open: boolean) {
     close()
     setChange(undefined)
     setNotice(undefined)
     setStep(-1)
-    navigate('Overview')
-    const example = open ? sample(today) : null
-    setDemo(example)
-    showBadge('')
-    const practiceProfile = example ? award(fresh(), example, today) : fresh()
-    prior.current = open ? practiceProfile : profile
-    setPractice(practiceProfile)
+    setHistoryFilters(blankFilters)
+    prior.current = open ? practice : profile
+    setDemo(open)
     restart((n) => n + 1)
+    window.scrollTo(0, 0)
   }
-  const [warning, setWarning] = useState(initial.error)
+  function resetDemo() {
+    const original = sample(today)
+    const badges = award(fresh(), original, today)
+    try {
+      localStorage.removeItem(demoKey)
+      localStorage.removeItem(demoProfileKey)
+      setDemoError('')
+      setBadgeError('')
+      setWarning('')
+    } catch {
+      setWarning('The demo reset could not be saved. Check browser storage.')
+    }
+    switchDemo(true)
+    prior.current = badges
+    lastPractice.current = badges
+    setExample(original)
+    setPractice(badges)
+  }
+  const [warning, setWarning] = useState('')
+  const storageWarning =
+    initial.tracker.error && demoError && badgeError && initial.personal.error
+      ? 'Browser storage is unavailable. Your changes will only last until you reload.'
+      : [initial.tracker.error, initial.personal.error, demoError, badgeError, warning, appearance.error]
+          .filter(Boolean)
+          .join(' ')
   const [step, setStep] = useState(-1)
-  const [today, setToday] = useState(() => localDate())
   const [page, setPage] = useState<Page>('Overview')
   const [modal, setModal] = useState<Modal | null>(null)
-  const [notice, setNotice] = useState<{ message: string; added?: number; miniJar: boolean }>()
+  const [notice, setNotice] = useState<{
+    message?: string
+    badge?: string
+    added?: number
+    miniJar?: boolean
+  }>()
   const [change, setChange] = useState<Change>()
   const { entries, goal } = ledger
   const summary = totals(entries)
@@ -114,19 +165,27 @@ export function App() {
     }
   }, [notice])
 
-  function navigate(next: Page) {
+  function navigate(next: Page, filters: Filters = blankFilters) {
+    if (next !== 'Explore') setActivity(-1)
+    if (next === 'History' && next !== page) setHistoryFilters(filters)
     if (next !== page) {
       if (step >= 0) finishTour()
       setChange(undefined)
       setNotice(undefined)
     }
     setPage(next)
+    if (next !== page)
+      requestAnimationFrame(() => document.querySelector('h1')?.focus({ preventScroll: true }))
     window.scrollTo(0, 0)
   }
 
   function commit(next: Ledger, message?: string, added?: number) {
-    if (!demo && !initial.error)
-      setWarning(writeLedger(next) ? '' : 'Storage is full or blocked. Changes may be lost on reload.')
+    if (!(demo ? demoError : initial.tracker.error))
+      setWarning(
+        writeLedger(next, demo ? demoKey : storageKey)
+          ? ''
+          : 'Storage is full or blocked. Changes may be lost on reload.',
+      )
     const nextBalance = totals(next.entries).balance
     const celebrate = !!next.goal && nextBalance >= next.goal.amount && (!goal || level.percent < 100)
     const nextLevel = jarLevel(nextBalance, next.goal?.amount)
@@ -139,21 +198,27 @@ export function App() {
         celebrate,
       })
     } else setChange(undefined)
-    if (demo) setDemo(next)
-    else setSaved(next)
-    setNotice(message ? { message: celebrate ? 'Goal reached' : message, miniJar, added } : undefined)
+    if (demo) {
+      // Store the starting badges too, even if the first edit drops progress below a milestone.
+      lastPractice.current = null
+      setExample(next)
+    } else setSaved(next)
+    setNotice(
+      message ? { message: celebrate ? message + ' · Goal reached' : message, miniJar, added } : undefined,
+    )
     close()
   }
 
   function finishTour() {
     setStep(-1)
+    requestAnimationFrame(() => document.querySelector('h1')?.focus({ preventScroll: true }))
     window.scrollTo(0, 0)
     if (demo) return
-    dismiss()
+    setProfile((p) => ({ ...p, introduced: true }))
     if (!saved.toured) {
       const next = { ...saved, toured: true }
       setSaved(next)
-      if (!initial.error && !writeLedger(next)) setWarning('Tour preference could not be saved.')
+      if (!initial.tracker.error && !writeLedger(next)) setWarning('Tour preference could not be saved.')
     }
   }
 
@@ -170,7 +235,7 @@ export function App() {
   }
 
   return (
-    <div data-tour={page === 'Overview' ? step : -1}>
+    <div inert={step >= 0}>
       <header>
         <div className="wrap top">
           <button className="brand" onClick={() => navigate('Overview')}>
@@ -213,37 +278,52 @@ export function App() {
             </div>
           </div>
         </div>
+        <div className="wrap mode-row">
+          <div className="mode-switch" role="group" aria-label="Tracker mode">
+            <button
+              aria-pressed={demo}
+              onClick={() => {
+                if (!demo) switchDemo(true)
+              }}
+            >
+              <Sparkle weight={demo ? 'fill' : 'regular'} />
+              Demo
+            </button>
+            <button
+              aria-pressed={!demo}
+              onClick={() => {
+                if (demo) switchDemo(false)
+              }}
+            >
+              <Wallet weight={!demo ? 'fill' : 'regular'} />
+              My tracker
+            </button>
+          </div>
+          {demo && (
+            <button className="link reset-demo" onClick={() => setModal({ type: 'reset' })}>
+              Reset demo <ArrowCounterClockwise />
+            </button>
+          )}
+        </div>
       </header>
       <main className="wrap" key={version}>
-        {demo && (
-          <div className="demo-bar">
-            <b>Demo mode</b>
-            <button onClick={() => switchDemo(true)}>Reset demo</button>
-            <button onClick={() => switchDemo(false)}>Exit demo</button>
-          </div>
-        )}
-        {warning && (
+        {storageWarning && (
           <p className="warning" role="alert">
-            {warning}
+            {storageWarning}
           </p>
         )}
         <div className="row heading">
-          <h1>{page}</h1>
+          <h1 tabIndex={-1}>{page}</h1>
           {page === 'Overview' &&
           !demo &&
           step < 0 &&
           !saved.toured &&
           !profile.introduced &&
-          !entries.length ? (
-            <div className="welcome">
-              <button className="link" onClick={() => setStep(0)}>
-                Take tour
-              </button>
-              <button className="secondary" onClick={() => switchDemo(true)}>
-                <Play weight="fill" />
-                Try demo
-              </button>
-            </div>
+          !entries.length &&
+          !goal ? (
+            <button className="link" onClick={() => setStep(0)}>
+              Take tour
+            </button>
           ) : (
             <span>
               <CalendarBlank />
@@ -259,10 +339,14 @@ export function App() {
                 step={step}
                 go={setStep}
                 finish={finishTour}
-                demo={() => {
-                  finishTour()
-                  switchDemo(true)
-                }}
+                demo={
+                  demo
+                    ? undefined
+                    : () => {
+                        finishTour()
+                        switchDemo(true)
+                      }
+                }
               />
             )}
             <div className="grid">
@@ -271,15 +355,21 @@ export function App() {
                 today={today}
                 goal={goal}
                 edit={() => setModal({ type: 'goal' })}
+                preview={() => navigate('What if')}
               />
-              <Spending summary={summary} />
-              <Insights summary={summary} goal={goal} today={today} />
+              <Spending
+                summary={summary}
+                add={() => actions.add('out')}
+                view={(category) => navigate('History', { ...blankFilters, kind: 'out', category })}
+              />
               <History {...actions} viewAll={() => navigate('History')} />
             </div>
           </>
         ) : page === 'Explore' ? (
           <Suspense fallback={<p>Opening Explore…</p>}>
             <Explore
+              index={activity}
+              open={setActivity}
               ledger={ledger}
               today={today}
               profile={active}
@@ -288,7 +378,7 @@ export function App() {
             />
           </Suspense>
         ) : page === 'History' ? (
-          <History {...actions} />
+          <History {...actions} initialFilters={historyFilters} />
         ) : (
           <Simulator
             onPrice={(n) => mark('price:' + n)}
@@ -300,21 +390,20 @@ export function App() {
           />
         )}
       </main>
-      {badge && (
-        <div className="award" role="status">
-          <Medal />
-          Unlocked · {badge}
-        </div>
-      )}
       <footer className="wrap">
         <ShieldCheck />
-        Stored in this browser only. Educational demo with fictional data.
+        {demo
+          ? 'Demo uses fictional data. Changes are saved separately in this browser.'
+          : 'Stored in this browser only. Use fictional entries for practice.'}
       </footer>
       {notice && (
         <div role="status" className="notice">
           {notice.miniJar && change && <SavingsJar3D level={level} change={change} />}
-          <CheckCircle weight="fill" />
-          {notice.message}
+          {notice.message ? <CheckCircle weight="fill" /> : <Medal />}
+          <div>
+            {notice.message}
+            {notice.badge && <span>Unlocked · {notice.badge}</span>}
+          </div>
         </div>
       )}
       {modal?.type === 'entry' && (
@@ -322,6 +411,7 @@ export function App() {
           close={close}
           today={today}
           entry={modal.entry}
+          recent={modal.entry || modal.purchase ? [] : recentExpenses(entries)}
           initialKind={modal.kind}
           purchase={modal.purchase}
           save={(data) => {
@@ -356,11 +446,29 @@ export function App() {
           }
         />
       )}
+      {modal?.type === 'reset' && (
+        <Dialog title="Reset demo?" close={close}>
+          <p>
+            Restore the 52 example entries, headphones goal and starting badges. This removes your demo
+            changes and leaves My tracker untouched.
+          </p>
+          <div className="actions">
+            <button className="secondary" onClick={close}>
+              Cancel
+            </button>
+            <button className="danger" onClick={resetDemo}>
+              Reset demo
+            </button>
+          </div>
+        </Dialog>
+      )}
       {modal?.type === 'help' && (
         <Dialog title="Help" close={close}>
-          <button className="secondary" onClick={() => switchDemo(!demo)}>
-            {demo ? 'Exit demo' : 'Try demo'}
-          </button>
+          <Appearance {...appearance} />
+          <p>
+            Demo and My tracker save separately in this browser. MoneyWise opens My tracker when it has an
+            entry or goal. Otherwise it opens Demo.
+          </p>
           <p>
             Log pocket money and expenses with Money in or Money out. Edit or delete a transaction in History.
             This week includes today and the previous six days.

@@ -28,6 +28,8 @@ import {
   weekStart,
   type Category,
   type Entry,
+  totals,
+  type Filters,
 } from './finance'
 
 const icons: Record<Category, Icon> = {
@@ -43,16 +45,16 @@ const icons: Record<Category, Icon> = {
   'Other expenses': DotsThree,
 }
 export const colors: Record<Category, string> = {
-  'Pocket money': '#115e46',
-  Gift: '#2b8064',
-  Earnings: '#489378',
-  'Other income': '#6aa38d',
-  Snacks: '#c26243',
-  Travel: '#2b8064',
-  Books: '#b57a14',
-  Shopping: '#115e46',
-  Entertainment: '#4d6b5e',
-  'Other expenses': '#8e8a7e',
+  'Pocket money': 'var(--green)',
+  Gift: 'var(--category-travel)',
+  Earnings: 'var(--category-earnings)',
+  'Other income': 'var(--category-income)',
+  Snacks: 'var(--category-snacks)',
+  Travel: 'var(--category-travel)',
+  Books: 'var(--category-books)',
+  Shopping: 'var(--green)',
+  Entertainment: 'var(--category-entertainment)',
+  'Other expenses': 'var(--category-other)',
 }
 
 type Props = {
@@ -63,12 +65,14 @@ type Props = {
   remove: (entry: Entry) => void
   viewAll?: () => void
   added?: number
+  initialFilters?: Filters
 }
 
-export function History({ entries, today, add, edit, remove, viewAll, added }: Props) {
+export function History({ entries, today, add, edit, remove, viewAll, added, initialFilters }: Props) {
   const [expanded, toggle] = useState(false)
-  const [filter, setFilter] = useState(blankFilters)
+  const [filter, setFilter] = useState(initialFilters ?? blankFilters)
   const filtered = history(entries, filter)
+  const subtotal = viewAll ? null : totals(filtered)
   const invalid = filter.from && filter.to && filter.from > filter.to
   const current = viewAll ? filtered.slice(0, 5) : filtered
   const EmptyHeading = viewAll ? 'h3' : 'h2'
@@ -148,6 +152,21 @@ export function History({ entries, today, add, edit, remove, viewAll, added }: P
             <b aria-live="polite">
               {invalid ? 0 : filtered.length} {filtered.length === 1 ? 'entry' : 'entries'}
             </b>
+            {subtotal && !invalid && (
+              <span className="subtotals">
+                {filter.category && <strong>{filter.category}</strong>}
+                {filter.kind !== 'out' && (
+                  <span>
+                    In <b>{money(subtotal.received)}</b>
+                  </span>
+                )}
+                {filter.kind !== 'in' && (
+                  <span>
+                    Out <b>{money(subtotal.spent)}</b>
+                  </span>
+                )}
+              </span>
+            )}
             <button
               className="secondary"
               aria-pressed={week}

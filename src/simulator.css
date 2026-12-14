@@ -35,7 +35,7 @@
 }
 
 .jar-preview > .jar {
-  width: 46%;
+  width: 40%;
   flex: none;
 }
 
@@ -51,6 +51,26 @@
   letter-spacing: -0.02em;
 }
 
+.projection {
+  min-width: 0;
+  flex: 1;
+}
+.projection p {
+  font-size: 14px;
+  margin-top: 6px;
+  line-height: 1.45;
+}
+.projection .impact b {
+  color: var(--green);
+  font-weight: 700;
+}
+.projection .link {
+  padding-left: 0;
+}
+.comparison tr > td.out:last-child {
+  color: var(--red);
+  background: var(--red-bg);
+}
 .comparison {
   display: flex;
   flex-direction: column;
@@ -103,14 +123,6 @@
   margin-top: 16px;
 }
 
-.comparison .shortfall {
-  background: var(--red-bg);
-  color: var(--red);
-  border: 1px solid rgba(173, 55, 38, 0.18);
-  padding: 10px 12px;
-  border-radius: 8px;
-}
-
 .comparison .actions {
   margin-top: auto;
   justify-content: space-between;
@@ -151,7 +163,13 @@
     padding: 6px;
     font-size: 13px;
   }
+  .jar-preview {
+    padding: 12px 10px 12px 0;
+  }
+  .jar-preview > .jar {
+    width: 36%;
+  }
   .jar-preview strong {
-    font-size: 20px;
+    font-size: 22px;
   }
 }

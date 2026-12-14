@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { ArrowDownLeft, ArrowUpRight, X, Trash, Check } from '@phosphor-icons/react'
 import {
   categories,
@@ -21,9 +21,10 @@ export function Dialog({
   children: ReactNode
 }) {
   const ref = useRef<HTMLDialogElement>(null)
-  useEffect(() => {
+  useLayoutEffect(() => {
     const dialog = ref.current!
     dialog.showModal()
+    dialog.querySelector<HTMLInputElement>('form input')?.focus()
     return () => dialog.close()
   }, [])
   return (
@@ -104,6 +105,23 @@ function DateField({
   )
 }
 
+const examples: Record<Category, string> = {
+  'Pocket money': 'Monthly allowance',
+  Gift: 'Birthday gift',
+  Earnings: 'Art sale',
+  'Other income': 'Prize',
+  Snacks: 'Canteen lunch',
+  Travel: 'Bus fare',
+  Books: 'Maths workbook',
+  Entertainment: 'Movie ticket',
+  Shopping: 'Pencil case',
+  'Other expenses': 'Printing',
+}
+
+function focusInvalid(form: HTMLFormElement) {
+  requestAnimationFrame(() => form.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus())
+}
+
 type Common = { today: string; close: () => void }
 export function EntryForm({
   today,
@@ -112,11 +130,13 @@ export function EntryForm({
   save,
   initialKind,
   purchase,
+  recent = [],
 }: Common & {
   entry?: Entry
   save: (e: Omit<Entry, 'id'>) => void
   initialKind?: Kind
   purchase?: string
+  recent?: Entry[]
 }) {
   const [kind, setKind] = useState<Kind>(entry?.kind ?? (purchase ? 'out' : (initialKind ?? 'in')))
   const [amount, setAmount] = useState(entry ? String(entry.amount / 100) : (purchase ?? ''))
@@ -134,6 +154,7 @@ export function EntryForm({
           e.preventDefault()
           setCheck(true)
           if (paise && dateOK && category) save({ amount: paise, kind, category, date, note: note.trim() })
+          else focusInvalid(e.currentTarget)
         }}
       >
         <div className="segment">
@@ -154,6 +175,28 @@ export function EntryForm({
             </button>
           ))}
         </div>
+        {kind === 'out' && !entry && !purchase && recent.length > 0 && (
+          <div className="recent" role="group" aria-label="Recent expenses">
+            <span className="fine">Repeat an expense</span>
+            <div>
+              {recent.map((row) => (
+                <button
+                  key={row.id}
+                  type="button"
+                  className="secondary"
+                  onClick={() => {
+                    setAmount(String(row.amount / 100))
+                    setCategory(row.category)
+                    setDate(today)
+                    setNote(row.note)
+                  }}
+                >
+                  <span>{row.category}</span> <b>{money(row.amount)}</b>
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
         <AmountField value={amount} change={setAmount} error={check && !paise ? amountError : ''} />
         <div className="form-pair">
           <label>
@@ -187,7 +230,9 @@ export function EntryForm({
             value={note}
             onChange={(e) => setNote(e.target.value)}
             maxLength={100}
-            placeholder="e.g. Monthly allowance"
+            placeholder={
+              'e.g. ' + (category ? examples[category] : kind === 'in' ? 'Monthly allowance' : 'Bus fare')
+            }
           />
         </label>
         <p className="fine">Use fictional entries only. Leave out personal details.</p>
@@ -220,6 +265,7 @@ export function GoalForm({
           e.preventDefault()
           setCheck(true)
           if (paise && dateOK) save({ name: name.trim() || 'My savings', amount: paise, date })
+          else focusInvalid(e.currentTarget)
         }}
       >
         <label>

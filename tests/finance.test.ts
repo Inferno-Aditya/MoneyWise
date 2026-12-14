@@ -7,13 +7,14 @@ import {
   money,
   parseAmount,
   progress,
+  recentExpenses,
   spendingInsight,
   totals,
   validDate,
   weekStart,
   type Entry,
 } from '../src/finance'
-import { emptyLedger, readLedger, storageKey, writeLedger } from '../src/storage'
+import { demoKey, emptyLedger, readLedger, storageKey, writeLedger } from '../src/storage'
 
 const today = '2026-12-12'
 const goal = { amount: 200000, name: 'Headphones', date: '2027-01-01' }
@@ -65,6 +66,26 @@ describe('Pocket money calculations', () => {
       }),
     ).toEqual([entries[1]])
     expect(history(entries, { ...blankFilters, search: 'boo' })).toEqual([entries[3]])
+  })
+  it('uses up to three distinct category and amount pairs with the newest note', () => {
+    const latest = { ...entries[1], id: 6, note: 'Updated' }
+    const rows = [...entries, { ...entries[2], id: 5, date: today, amount: 5000 }, latest]
+    expect(recentExpenses(rows).map((e) => e.id)).toEqual([6, 5, 3])
+    expect(recentExpenses(rows)[0].note).toBe('Updated')
+    expect(totals(rows).spending.find((e) => e.category === 'Travel')?.count).toBe(2)
+  })
+  it('reads a fresh demo only when there is no saved demo, including an intentionally empty demo', () => {
+    const sample = { entries, goal, toured: true }
+    try {
+      expect(readLedger(demoKey, sample).ledger).toEqual(sample)
+      expect(writeLedger(emptyLedger, demoKey)).toBe(true)
+      expect(readLedger(demoKey, sample).ledger).toEqual(emptyLedger)
+      localStorage.setItem(demoKey, 'broken')
+      expect(readLedger(demoKey, sample).error).toContain('Demo')
+      expect(localStorage.getItem(demoKey)).toBe('broken')
+    } finally {
+      localStorage.removeItem(demoKey)
+    }
   })
   it('round trips a ledger and reports unreadable storage', () => {
     const ledger = { ...emptyLedger, entries, goal, toured: true }

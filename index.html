@@ -6,7 +6,32 @@
       name="viewport"
       content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content"
     />
+    <meta name="color-scheme" content="light dark" />
     <meta name="theme-color" content="#f7f4ee" />
+    <style>
+      :root { --bg: #f7f4ee; background: var(--bg); color-scheme: light; }
+      :root[data-theme="dark"] { --bg: #0e1918; color-scheme: dark; }
+    </style>
+    <script>
+      // Resolve before loading the bundle so even the first frame matches the device.
+      (() => {
+        const root = document.documentElement
+        let preference = 'system'
+        try {
+          const saved = localStorage.getItem('moneywise.theme.v1')
+          if (saved === 'light' || saved === 'dark') preference = saved
+          else if (saved !== null && saved !== 'system') root.dataset.themeError = 'true'
+        } catch {
+          root.dataset.themeError = 'true'
+        }
+        root.dataset.preference = preference
+        root.dataset.theme = preference === 'system'
+          ? (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')
+          : preference
+        document.querySelector('meta[name="theme-color"]').content =
+          getComputedStyle(root).getPropertyValue('--bg').trim()
+      })()
+    </script>
     <meta
       name="description"
       content="Explore spending and savings with fictional pocket money. Your entries stay in this browser."

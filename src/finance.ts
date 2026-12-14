@@ -75,18 +75,32 @@ export function history(entries: Entry[], filter = blankFilters) {
     .sort((a, b) => b.date.localeCompare(a.date) || b.id - a.id)
 }
 
+export function recentExpenses(entries: Entry[]) {
+  const recent: Entry[] = []
+  for (const row of history(entries)) {
+    if (row.kind === 'out' && !recent.some((e) => e.amount === row.amount && e.category === row.category))
+      recent.push(row)
+    if (recent.length === 3) break
+  }
+  return recent
+}
+
 export function totals(entries: Entry[]) {
   let received = 0
   let spent = 0
-  const groups = new Map<Category, number>()
+  const groups = new Map<Category, { amount: number; count: number }>()
   for (const e of entries) {
     if (e.kind === 'in') received += e.amount
     else {
       spent += e.amount
-      groups.set(e.category, (groups.get(e.category) ?? 0) + e.amount)
+      const group = groups.get(e.category) ?? { amount: 0, count: 0 }
+      group.amount += e.amount
+      group.count++
+      groups.set(e.category, group)
     }
   }
-  const spending = Array.from(groups, ([category, amount]) => ({
+  const spending = Array.from(groups, ([category, { amount, count }]) => ({
+    count,
     category,
     amount,
     share: (amount / spent) * 100,

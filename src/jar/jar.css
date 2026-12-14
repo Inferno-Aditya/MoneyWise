@@ -12,6 +12,9 @@
   background: radial-gradient(ellipse, rgba(20, 41, 33, 0.24) 8%, rgba(20, 41, 33, 0.1) 40%, transparent 72%);
 }
 
+:root[data-theme='dark'] .jar::before {
+  background: radial-gradient(ellipse, rgba(0, 0, 0, 0.62), transparent 70%);
+}
 .jar canvas,
 .jar-flat,
 .jar-effects {
@@ -66,14 +69,14 @@
   top: 46%;
   height: 5%;
   aspect-ratio: 1;
-  background: #f5cd58;
+  background: var(--spark);
   border-radius: 50%;
   opacity: 0;
   animation: jar-spark 0.68s var(--ease);
 }
 
 .jar-effects i:nth-child(odd) {
-  background: #ffffff;
+  background: var(--glass-light);
 }
 
 @keyframes jar-spark {

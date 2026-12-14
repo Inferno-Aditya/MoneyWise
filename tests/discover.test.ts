@@ -1,5 +1,16 @@
 import { it, expect } from 'vitest'
-import { sample, award, fresh, timeline, monthData, detective, questions } from '../src/discover'
+import {
+  readProfile,
+  demoProfileKey,
+  profileKey,
+  sample,
+  award,
+  fresh,
+  timeline,
+  monthData,
+  detective,
+  questions,
+} from '../src/discover'
 import { totals } from '../src/finance'
 const today = '2027-01-01'
 const ledger = sample(today)
@@ -33,4 +44,19 @@ it('keeps rewards after deletion and counts each correct question once', () => {
   }
   expect(p.actions.length).toBe(quiz.length)
   expect(award(p, { ...ledger, entries: [] }, '2027-02-01').earned[8]).toBe(today)
+})
+
+it('keeps demo rewards separate and rejects malformed badge dates without erasing the tracker', () => {
+  const personal = award(fresh(), ledger, today)
+  localStorage.setItem(profileKey, JSON.stringify(personal))
+  localStorage.setItem(demoProfileKey, JSON.stringify({ ...personal, earned: { '2': 'bad-date' } }))
+  try {
+    expect(readProfile().profile).toEqual(personal)
+    expect(readProfile(demoProfileKey).error).toContain('Demo')
+    expect(readProfile(demoProfileKey).profile).toEqual(fresh())
+    expect(localStorage.getItem(demoProfileKey)).toContain('bad-date')
+  } finally {
+    localStorage.removeItem(profileKey)
+    localStorage.removeItem(demoProfileKey)
+  }
 })

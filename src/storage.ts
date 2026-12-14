@@ -1,6 +1,7 @@
 import { categories, validDate, type Ledger, type Entry } from './finance'
 
 export const storageKey = 'moneywise.v1'
+export const demoKey = 'moneywise.demo.v1'
 export const emptyLedger: Ledger = { entries: [], goal: null, toured: false }
 
 const amountOK = (value: number) => Number.isSafeInteger(value) && value > 0 && value < 100_000_000_000
@@ -19,10 +20,10 @@ function isEntry(e: Entry) {
   )
 }
 
-export function readLedger(): { ledger: Ledger; error: string } {
+export function readLedger(key = storageKey, fallback = emptyLedger): { ledger: Ledger; error: string } {
   try {
-    const raw = localStorage.getItem(storageKey)
-    if (raw === null) return { ledger: emptyLedger, error: '' }
+    const raw = localStorage.getItem(key)
+    if (raw === null) return { ledger: fallback, error: '' }
     const data: Ledger = JSON.parse(raw)
     const { goal, entries, toured } = data
     if (
@@ -37,15 +38,17 @@ export function readLedger(): { ledger: Ledger; error: string } {
     return { ledger: data, error: '' }
   } catch {
     return {
-      ledger: emptyLedger,
-      error: 'Saved data is unavailable. Changes will only last until you reload. Check browser storage.',
+      ledger: fallback,
+      error:
+        (key === demoKey ? 'Demo' : 'My tracker') +
+        ' data is unavailable. Changes here will only last until you reload. Check browser storage.',
     }
   }
 }
 
-export function writeLedger(ledger: Ledger) {
+export function writeLedger(ledger: Ledger, key = storageKey) {
   try {
-    localStorage.setItem(storageKey, JSON.stringify(ledger))
+    localStorage.setItem(key, JSON.stringify(ledger))
     return true
   } catch {
     return false
